@@ -19,8 +19,12 @@ export function renderSheet(ctx, sheet, alterations, panelLabel) {
     ctx.beginPath(); ctx.moveTo(x, PANEL); ctx.lineTo(x + PANEL, 0); ctx.stroke();
   }
   ctx.globalAlpha = 1;
+  const vg = ctx.createRadialGradient(PANEL/2,PANEL/2,PANEL*0.32,PANEL/2,PANEL/2,PANEL*0.74);
+  vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(58,38,16,0.16)');
+  ctx.fillStyle=vg; ctx.fillRect(0,0,PANEL,PANEL);
 
   drawBlocks(ctx, sheet, alterations);
+  drawBoulevard(ctx, sheet);
   drawRoads(ctx, sheet, alterations);
   drawWater(ctx, sheet);
   drawBridges(ctx, sheet, alterations);
@@ -50,22 +54,55 @@ function drawBlocks(ctx, sheet, alterations) {
     ctx.globalAlpha = 0.45; ctx.lineWidth = 1;
     ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
     ctx.globalAlpha = 1;
-    // Building footprints, shaded by their surveyed tone.
+    // Buildings as surveyed roofs: cast shadow, pitched ridge, annex wing,
+    // courtyard notch — a roof plan, not confetti. Form derives from the
+    // footprint itself so both panels draw the identical roof.
     for (const bd of b.buildings) {
-      ctx.fillStyle = bd.tone > 0.66 ? ink.accent : bd.tone > 0.33 ? ink.roadCase : ink.ink;
-      ctx.globalAlpha = 0.34 + bd.tone * 0.34;
-      ctx.fillRect(bd.x, bd.y, bd.w + 3, bd.h + 2);
-      ctx.globalAlpha = 0.5;
-      ctx.strokeStyle = ink.ink; ctx.lineWidth = 0.7;
-      ctx.strokeRect(bd.x + 0.5, bd.y + 0.5, bd.w + 2, bd.h + 1);
+      const w = bd.w + 5, h = bd.h + 4;
+      const seed = Math.abs(Math.sin(bd.x * 12.9898 + bd.y * 78.233) * 43758.5453) % 1;
+      ctx.fillStyle = ink.ink; ctx.globalAlpha = 0.18;
+      ctx.fillRect(bd.x + 2.5, bd.y + 3, w, h);
+      ctx.globalAlpha = 0.55 + bd.tone * 0.4;
+      ctx.fillStyle = bd.tone > 0.72 ? ink.accent : bd.tone > 0.45 ? ink.roadCase : bd.tone > 0.2 ? ink.contour : ink.ink;
+      ctx.fillRect(bd.x, bd.y, w, h);
+      if (seed > 0.55) ctx.fillRect(bd.x + w * 0.55, bd.y + h * 0.6, w * 0.6, h * 0.55); // annex
+      ctx.globalAlpha = 0.75; ctx.strokeStyle = ink.ink; ctx.lineWidth = 0.8;
+      ctx.strokeRect(bd.x + 0.5, bd.y + 0.5, w - 1, h - 1);
+      ctx.globalAlpha = 0.55; ctx.strokeStyle = ink.paper; ctx.lineWidth = 1.1;
+      ctx.beginPath(); // roof ridge + hips
+      if (w >= h) { ctx.moveTo(bd.x + 2, bd.y + h / 2); ctx.lineTo(bd.x + w - 2, bd.y + h / 2);
+        ctx.moveTo(bd.x + 2, bd.y + 2); ctx.lineTo(bd.x + 5, bd.y + h / 2);
+        ctx.moveTo(bd.x + w - 2, bd.y + 2); ctx.lineTo(bd.x + w - 5, bd.y + h / 2); }
+      else { ctx.moveTo(bd.x + w / 2, bd.y + 2); ctx.lineTo(bd.x + w / 2, bd.y + h - 2); }
+      ctx.stroke();
+      if (seed < 0.3) { ctx.globalAlpha = 0.8; ctx.fillStyle = ink.paper;
+        ctx.fillRect(bd.x + w * 0.35, bd.y + h * 0.32, w * 0.3, h * 0.36); } // courtyard
     }
     ctx.globalAlpha = 1;
+    // Back alleys quartering the block.
+    ctx.strokeStyle = ink.paper; ctx.globalAlpha = 0.5; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(b.x + b.w / 2, b.y + 3); ctx.lineTo(b.x + b.w / 2, b.y + b.h - 3);
+    ctx.moveTo(b.x + 3, b.y + b.h / 2); ctx.lineTo(b.x + b.w - 3, b.y + b.h / 2);
+    ctx.stroke(); ctx.globalAlpha = 1;
     drawZoneMarks(ctx, b, ink);
+    if (b.zone === 'park') { // gravel walks crossing at a fountain plaza
+      ctx.strokeStyle = ink.paper; ctx.globalAlpha = 0.75; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(b.x + 4, b.cy); ctx.lineTo(b.x + b.w - 4, b.cy);
+      ctx.moveTo(b.cx, b.y + 4); ctx.lineTo(b.cx, b.y + b.h - 4); ctx.stroke();
+      ctx.globalAlpha = 1; ctx.fillStyle = ink.water;
+      ctx.beginPath(); ctx.arc(b.cx, b.cy, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = ink.ink; ctx.lineWidth = 1.2; ctx.stroke();
+    }
     for (const t of b.trees) {
-      ctx.fillStyle = '#5d7d43';
-      ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#74975a';
-      ctx.beginPath(); ctx.arc(t.x - t.r * 0.3, t.y - t.r * 0.3, t.r * 0.55, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(40,60,30,0.35)';
+      ctx.beginPath(); ctx.arc(t.x + 2, t.y + 2.5, t.r * 1.25, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#4e7038';
+      ctx.beginPath(); ctx.arc(t.x, t.y, t.r * 1.3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#6f9a52';
+      ctx.beginPath(); ctx.arc(t.x - t.r * 0.35, t.y - t.r * 0.4, t.r * 0.75, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#8fb46a';
+      ctx.beginPath(); ctx.arc(t.x - t.r * 0.5, t.y - t.r * 0.55, t.r * 0.38, 0, Math.PI * 2); ctx.fill();
     }
   }
   // Trade glyphs of the district, stamped small on the blocks.
@@ -115,7 +152,7 @@ function drawContours(ctx, sheet, alterations) {
       const cx = hill.x;
       const cy = hill.y;
       const r = Math.max(7, hill.r0 + ring * 13 + (alt ? alt.data.dr : 0));
-      ctx.lineWidth = ring === 0 ? 3.4 : 2.7;
+      ctx.lineWidth = ring === 0 ? 4.2 : 3.4;
       ctx.globalAlpha = 0.92;
       ctx.beginPath();
       ctx.ellipse(cx, cy, r, r * hill.squash, hill.rot, 0, Math.PI * 2);
@@ -155,6 +192,45 @@ function roadPath(ctx, seg, jog) {
     ctx.lineTo(mx + 8, seg.y1 + jog); ctx.lineTo(mx + 26, seg.y1);
     ctx.lineTo(seg.x2, seg.y2);
   }
+}
+
+// One grand diagonal boulevard per sheet, its bearing set by the district —
+// breaks the avenue grid so no two districts share a skeleton.
+function drawBoulevard(ctx, sheet) {
+  const ink = sheet.district.ink;
+  const a = (sheet.districtIndex % 6) * 0.42 - 1.05 + (sheet.sceneIndex % 3) * 0.13;
+  const cx = PANEL / 2, cy = (MAP.y0 + MAP.y1) / 2, L = 520;
+  const x1 = cx - Math.cos(a) * L, y1 = cy - Math.sin(a) * L;
+  const x2 = cx + Math.cos(a) * L, y2 = cy + Math.sin(a) * L;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(MAP.x0, MAP.y0, MAP.x1 - MAP.x0, MAP.y1 - MAP.y0); ctx.clip();
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = ink.roadCase; ctx.globalAlpha=0.55; ctx.lineWidth = 17;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  ctx.strokeStyle = ink.road; ctx.globalAlpha=0.82; ctx.lineWidth = 13;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  ctx.strokeStyle = ink.roadCase; ctx.globalAlpha = 0.6; ctx.lineWidth = 1.2; ctx.setLineDash([9, 9]);
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  ctx.setLineDash([]); ctx.globalAlpha = 1;
+  // Plane trees down both kerbs.
+  for (let i = 0; i <= 22; i++) {
+    const t = i / 22, x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t;
+    const nx = Math.cos(a + Math.PI / 2) * 13, ny = Math.sin(a + Math.PI / 2) * 13;
+    for (const sgn of [-1, 1]) {
+      ctx.fillStyle = '#4e7038';
+      ctx.beginPath(); ctx.arc(x + nx * sgn, y + ny * sgn, 5.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#7ba45c';
+      ctx.beginPath(); ctx.arc(x + nx * sgn - 1.6, y + ny * sgn - 1.8, 3, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  // Central plaza where the boulevard crosses the sheet's heart.
+  ctx.fillStyle = ink.road; ctx.strokeStyle = ink.roadCase; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.arc(cx, cy, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, 16, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = ink.water;
+  ctx.beginPath(); ctx.arc(cx, cy, 10, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = ink.ink; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.restore();
 }
 
 function drawRoads(ctx, sheet, alterations) {
@@ -261,7 +337,22 @@ function drawWater(ctx, sheet) {
     const dx = Math.cos(p.angle) * 9, dy = Math.sin(p.angle) * 9;
     ctx.beginPath(); ctx.moveTo(p.x - dx, p.y - dy); ctx.lineTo(p.x + dx, p.y + dy); ctx.stroke();
   }
+  ctx.globalAlpha = 0.55; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.3;
+  for (let i = 0; i < 40; i++) { // wavelets off the centreline
+    const p = pointAlong(w.points, (i + 0.5) / 40);
+    const nx = Math.cos(p.angle + Math.PI / 2), ny = Math.sin(p.angle + Math.PI / 2);
+    const off = ((i * 37) % 13) - 6;
+    ctx.beginPath(); ctx.arc(p.x + nx * off, p.y + ny * off, 4.5, p.angle, p.angle + Math.PI); ctx.stroke();
+  }
   ctx.globalAlpha = 1;
+  for (const bt of [0.24, 0.58, 0.86]) { // moored barges, identical on both sheets
+    const p = pointAlong(w.points, bt);
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.angle);
+    ctx.fillStyle = ink.ink; ctx.globalAlpha = 0.85;
+    ctx.beginPath(); ctx.moveTo(-13, -3.4); ctx.lineTo(9, -3.4); ctx.lineTo(14, 0); ctx.lineTo(9, 3.4); ctx.lineTo(-13, 3.4); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = ink.paper; ctx.fillRect(-7, -2, 9, 4);
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
   if (w.kind === 'aqueduct') {
     ctx.fillStyle = ink.ink; ctx.font = 'italic 11px Georgia, serif'; ctx.textAlign = 'center';
     const p = pointAlong(w.points, 0.5);
@@ -275,11 +366,13 @@ function drawBridges(ctx, sheet, alterations) {
     if (alterations?.has(b.id)) continue; // erased by the forger
     ctx.save();
     ctx.translate(b.x, b.y); ctx.rotate(b.angle);
+    ctx.fillStyle = 'rgba(30,20,10,0.45)';
+    ctx.fillRect(-b.len / 2 + 3, -5, b.len, 16);
     ctx.fillStyle = ink.road;
-    ctx.strokeStyle = ink.roadCase; ctx.lineWidth = 2;
+    ctx.strokeStyle = ink.ink; ctx.lineWidth = 2.6;
     ctx.fillRect(-b.len / 2, -8, b.len, 16);
     ctx.strokeRect(-b.len / 2, -8, b.len, 16);
-    ctx.strokeStyle = ink.ink; ctx.lineWidth = 1.4;
+    ctx.strokeStyle = ink.accent; ctx.lineWidth = 2.2;
     for (const side of [-8, 8]) {
       ctx.beginPath(); ctx.moveTo(-b.len / 2, side); ctx.lineTo(b.len / 2, side); ctx.stroke();
       for (let x = -b.len / 2 + 5; x < b.len / 2; x += 8) {
@@ -296,27 +389,32 @@ function drawLandmarks(ctx, sheet, alterations) {
     const alt = alterations?.get(m.id);
     ctx.fillStyle = ink.paper;
     ctx.strokeStyle = ink.ink; ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.arc(m.x, m.y, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='rgba(40,26,12,0.28)'; ctx.beginPath(); ctx.arc(m.x+2,m.y+3,19,0,Math.PI*2); ctx.fill(); ctx.fillStyle=ink.paper; ctx.beginPath(); ctx.arc(m.x, m.y, 19, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = ink.gold; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.arc(m.x, m.y, 12.5, 0, Math.PI * 2); ctx.stroke();
-    drawGlyph(ctx, alt ? alt.data.newGlyph : m.glyph, m.x, m.y, 17, ink.accent);
+    ctx.beginPath(); ctx.arc(m.x, m.y, 15.5, 0, Math.PI * 2); ctx.stroke();
+    drawGlyph(ctx, alt ? alt.data.newGlyph : m.glyph, m.x, m.y, 20, ink.accent);
+    ctx.font = '700 10px Georgia, serif'; ctx.textAlign = 'center';
+    const tw = Math.min(72, ctx.measureText(m.name.toUpperCase()).width);
+    ctx.fillStyle = ink.paper; ctx.globalAlpha = 0.88;
+    ctx.fillRect(m.x - tw / 2 - 4, m.y + 21, tw + 8, 13);
+    ctx.globalAlpha = 1; ctx.strokeStyle = ink.roadCase; ctx.lineWidth = 0.8;
+    ctx.strokeRect(m.x - tw / 2 - 4, m.y + 21, tw + 8, 13);
     ctx.fillStyle = ink.ink;
-    ctx.font = '600 9.5px Georgia, serif'; ctx.textAlign = 'center';
-    ctx.fillText(m.name.toUpperCase(), m.x, m.y + 26);
+    ctx.fillText(m.name.toUpperCase(), m.x, m.y + 31);
   }
 }
 
 function drawLabels(ctx, sheet, alterations) {
   const ink = sheet.district.ink;
   ctx.fillStyle = ink.ink;
-  ctx.font = 'italic 700 14.5px Georgia, serif';
+  ctx.font = 'italic 700 15px Georgia, serif';
   ctx.textAlign = 'center';
   for (const l of sheet.labels) {
     const alt = alterations?.get(l.id);
     ctx.save();
     ctx.translate(l.x, l.y); ctx.rotate(l.angle);
     // Halo so the name survives the street beneath it.
-    ctx.strokeStyle = ink.paper; ctx.lineWidth = 3.5; ctx.globalAlpha = 0.85;
+    ctx.strokeStyle = ink.paper; ctx.lineWidth = 5; ctx.globalAlpha = 0.92;
     const text = alt ? alt.data.newText : l.text;
     ctx.strokeText(text, 0, 0);
     ctx.globalAlpha = 1;
@@ -393,6 +491,11 @@ function drawFrameAndCartouche(ctx, sheet, panelLabel) {
   const ink = sheet.district.ink;
   ctx.strokeStyle = ink.ink;
   ctx.lineWidth = 2.6; ctx.strokeRect(14, 14, PANEL - 28, PANEL - 28);
+  for (const [cx, cy] of [[14,14],[PANEL-14,14],[14,PANEL-14],[PANEL-14,PANEL-14]]) {
+    ctx.fillStyle = ink.gold; ctx.strokeStyle = ink.ink; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(cx, cy, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = ink.accent; ctx.beginPath(); ctx.arc(cx, cy, 2.6, 0, Math.PI * 2); ctx.fill();
+  }
   ctx.lineWidth = 0.9; ctx.strokeRect(20, 20, PANEL - 40, PANEL - 40);
   // Grid coordinates, the examiner's shorthand.
   ctx.fillStyle = ink.ink; ctx.font = '600 10px Georgia, serif'; ctx.textAlign = 'center';

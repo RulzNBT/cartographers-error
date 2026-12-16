@@ -351,8 +351,10 @@ function drawOverlays() {
         const age = state.elapsed - (state.foundAt.get(diff.id) || 0);
         alpha = clamp(1 - Math.max(0, age - state.mode.fadeMarks) / 8, 0.12, 1);
       }
+      ctx.globalAlpha = alpha * 0.22; ctx.fillStyle = '#f3d98b';
+      ctx.beginPath(); ctx.arc(diff.x, diff.y, 30, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = alpha;
-      ctx.strokeStyle = '#c9930a'; ctx.lineWidth = 5;
+      ctx.strokeStyle = '#c9930a'; ctx.lineWidth = 5.5;
       ctx.beginPath(); ctx.arc(diff.x, diff.y, 30, 0, Math.PI * 2); ctx.stroke();
       ctx.strokeStyle = '#7a5c00'; ctx.lineWidth = 1.6;
       ctx.beginPath(); ctx.arc(diff.x, diff.y, 35, 0, Math.PI * 2); ctx.stroke();

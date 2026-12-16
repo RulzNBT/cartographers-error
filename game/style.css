@@ -10,7 +10,7 @@ body {
   background: radial-gradient(1200px 700px at 50% -10%, #4a3421, var(--walnut) 65%);
   color: var(--cream);
   display: flex; flex-direction: column; align-items: center;
-  padding: 8px 12px 10px; gap: 6px; overflow-x: hidden;
+  padding: 6px 10px 6px; gap: 4px; overflow-x: hidden;
 }
 button, select {
   font-family: inherit; font-size: 13px; color: var(--ink);
@@ -25,7 +25,7 @@ button:focus-visible, select:focus-visible { outline: 3px solid var(--brass); ou
   width: 100%; max-width: 1280px; display: flex; align-items: center;
   justify-content: space-between; gap: 14px;
 }
-#title-block h1 { font-size: 25px; letter-spacing: 2.5px; color: var(--parchment); text-shadow: 0 2px 0 #00000066; }
+#title-block h1 { font-size: 23px; letter-spacing: 2.5px; color: var(--parchment); text-shadow: 0 2px 0 #00000066; }
 #subtitle { font-size: 12.5px; font-style: italic; color: #d9c69a; margin-top: 1px; }
 #stats { display: flex; gap: 8px; }
 .stat {
@@ -35,9 +35,9 @@ button:focus-visible, select:focus-visible { outline: 3px solid var(--brass); ou
   box-shadow: 0 3px 8px #00000055;
 }
 .stat-label { display: block; font-size: 9.5px; letter-spacing: 2px; color: #7a5c33; font-weight: 700; }
-.stat span:last-child { font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stat span:last-child { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .stat.big { background: linear-gradient(#f3d98b, var(--brass)); border-color: #7a5c00; min-width: 104px; }
-.stat.big span:last-child { font-size: 30px; line-height: 1.05; }
+.stat.big span:last-child { font-size: 27px; line-height: 1.05; }
 .stat.danger span:last-child { color: var(--wax); }
 #top-actions { display: flex; gap: 6px; }
 
@@ -47,7 +47,7 @@ button:focus-visible, select:focus-visible { outline: 3px solid var(--brass); ou
 }
 #district-strip { display: flex; gap: 3px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
 #district-strip button {
-  flex: 1; min-width: 26px; padding: 3px 0; font-size: 12px; position: relative; flex: none;
+  flex: 1; min-width: 26px; padding: 1.5px 0; font-size: 11.5px; position: relative; flex: none;
 }
 #district-strip button.current { background: linear-gradient(#e8c96a, var(--brass)); font-weight: 700; }
 #district-strip button .done-dot {
@@ -65,7 +65,7 @@ button:focus-visible, select:focus-visible { outline: 3px solid var(--brass); ou
 #sheet-line .sealed { color: #f3d98b; font-weight: 700; }
 
 #panels { position: relative; display: flex; gap: 14px; justify-content: center; width: 100%; max-width: 1280px; }
-.panel { position: relative; flex: 0 1 auto; width: min(618px, calc(100vh - 284px), 49%); }
+.panel { position: relative; flex: 0 1 auto; width: min(632px, calc(100vh - 238px), 49.3%); }
 .panel canvas.sheet {
   width: 100%; height: auto; display: block; border-radius: 3px;
   box-shadow: 0 10px 28px #00000088, 0 0 0 3px #8a6f45;
