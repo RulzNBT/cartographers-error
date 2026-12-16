@@ -24,9 +24,11 @@ const els = {
   loupe: $('loupe'), strip: $('district-strip'),
   modeSelect: $('mode-select'), gambitSelect: $('gambit-select'),
   forgerFill: $('forger-fill'), forgerStamps: $('forger-stamps'),
+  progressLabel: $('progress-label'), progressFill: $('progress-fill'), streakLabel: $('streak-label'),
   atlas: $('atlas-overlay'), atlasGrid: $('atlas-grid'), atlasSummary: $('atlas-summary'),
   help: $('help-overlay'), helpBody: $('help-body'),
   end: $('end-overlay'), endTitle: $('end-title'), endDetail: $('end-detail'), endGambit: $('end-gambit'),
+  endStats: $('end-stats'), ledgerLabel: $('ledger-label'), ledgerFill: $('ledger-fill'),
 };
 
 const ledger = loadLedger();
@@ -142,6 +144,9 @@ function updateHud() {
   els.forgerFill.style.width = idleLimit
     ? `${clamp((state.forgerIdleFor / idleLimit) * 100, 0, 100)}%` : '0%';
   els.forgerStamps.textContent = '✦'.repeat(state.forgerStamps) + '·'.repeat(FORGER.maxStamps - state.forgerStamps);
+  els.progressLabel.textContent = `${state.found.size}/${state.differences.length} stamped`;
+  els.progressFill.style.width = `${state.differences.length ? (state.found.size / state.differences.length) * 100 : 0}%`;
+  els.streakLabel.textContent = state.streak >= 2 ? `STREAK ×${state.streak}` : '';
   $('btn-hint').disabled = state.hintsLeft <= 0 || state.finished;
   $('btn-loupe').setAttribute('aria-pressed', String(state.loupeOn));
 }
@@ -291,7 +296,7 @@ function endSheet(won, reason) {
     ledger.best[key] = Math.max(ledger.best[key] || 0, Math.round(state.score));
     ledger.sheetsWon++;
     ledger.totalScore += Math.round(state.score);
-    saveLedger(ledger);
+    if (!state.shotMode) saveLedger(ledger);
     els.endTitle.textContent = 'SHEET CERTIFIED';
     els.endDetail.textContent =
       `${reason} ${state.differences.length} forgeries found in ${fmtTime(state.elapsed)}, ` +
@@ -307,6 +312,14 @@ function endSheet(won, reason) {
     sfx.lose();
   }
   els.endGambit.textContent = gambitLine;
+  const certified = Object.keys(ledger.certified).length;
+  els.endStats.innerHTML =
+    `<div><span>FOUND</span><b>${state.found.size}/${state.differences.length}</b></div>` +
+    `<div><span>TIME</span><b>${fmtTime(state.elapsed)}</b></div>` +
+    `<div><span>FALSE</span><b>${state.wrong}</b></div>` +
+    `<div><span>SCORE</span><b>${Math.round(state.score)}</b></div>`;
+  els.ledgerLabel.textContent = `ATLAS LEDGER · ${certified}/768 sheets certified`;
+  els.ledgerFill.style.width = `${(certified / 768) * 100}%`;
   els.end.hidden = false;
   setMessage(reason);
   updateHud();
@@ -334,8 +347,8 @@ function drawOverlays() {
     // Hint sector: a compass ring over the 3x3 sector, never the spot.
     if (state.hintMark && state.elapsed < state.hintMark.until) {
       const h = state.hintMark;
-      const pulse = 84 + Math.sin(state.elapsed * 5) * 5;
-      ctx.strokeStyle = '#a63d2a'; ctx.lineWidth = 3; ctx.setLineDash([12, 8]);
+      const pulse = 72 + Math.sin(state.elapsed * 5) * 4;
+      ctx.strokeStyle = '#a63d2a'; ctx.lineWidth = 3.5; ctx.setLineDash([12, 8]);
       ctx.beginPath(); ctx.arc(h.x, h.y, pulse, 0, Math.PI * 2); ctx.stroke();
       ctx.setLineDash([]);
       if (h.tx !== undefined) { // needle tick toward the forgery's bearing
@@ -360,23 +373,25 @@ function drawOverlays() {
       const fx = state.foundFx.get(diff.id);
       const fxAge = fx ? state.elapsed - fx.at : 99;
       const pop = fxAge < 0.45 ? 1 + (1 - fxAge / 0.45) ** 2 * 0.55 : 1;
-      ctx.globalAlpha = alpha * 0.3; ctx.fillStyle = '#fff6d8';
-      ctx.beginPath(); ctx.arc(diff.x, diff.y, 34 * pop, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = alpha * 0.16; ctx.fillStyle = '#fff6d8';
+      ctx.beginPath(); ctx.arc(diff.x, diff.y, 30 * pop, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = alpha;
-      ctx.strokeStyle = '#c9930a'; ctx.lineWidth = 7;
-      ctx.beginPath(); ctx.arc(diff.x, diff.y, 34 * pop, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = '#7a5c00'; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.arc(diff.x, diff.y, 39 * pop, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#fff3cf'; ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.arc(diff.x, diff.y, 30 * pop, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#c9930a'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.arc(diff.x, diff.y, 30 * pop, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#5f4300'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(diff.x, diff.y, 34.5 * pop, 0, Math.PI * 2); ctx.stroke();
       if (fx && fxAge < 1.1) {
         ctx.globalAlpha = alpha * (1 - fxAge / 1.1);
         ctx.fillStyle = '#7a5c00'; ctx.font = '700 17px Georgia, serif'; ctx.textAlign = 'center';
         ctx.fillText(`+${fx.points}`, diff.x, diff.y - 38 - fxAge * 26);
         ctx.globalAlpha = alpha;
       }
-      ctx.fillStyle = '#a63d2a';
-      ctx.beginPath(); ctx.arc(diff.x + 27, diff.y - 27, 10, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#f7edd6'; ctx.font = '700 10px Georgia, serif'; ctx.textAlign = 'center';
-      ctx.fillText('✓', diff.x + 27, diff.y - 23);
+      ctx.fillStyle = '#a63d2a'; ctx.strokeStyle = '#f7edd6'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(diff.x + 24, diff.y - 24, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f7edd6'; ctx.font = '700 12px Georgia, serif'; ctx.textAlign = 'center';
+      ctx.fillText('✓', diff.x + 24, diff.y - 20);
       ctx.globalAlpha = 1;
     }
     // Wrong stamps fade like wet ink drying.
@@ -642,14 +657,22 @@ function stageShot(params) {
   if (!shot) return;
   const district = clamp(parseInt(params.get('district') || '4', 10), 0, DISTRICTS.length - 1);
   const scene = clamp(parseInt(params.get('scene') || '2', 10), 0, 15);
-  if (shot === 'gambit') {
+  state.shotMode = shot;
+  if (shot === 'gambit' || shot === 'result') {
     state.mode = MODES.find(m => m.id === 'cartographers-duel');
     state.gambit = GAMBITS.find(g => g.id === 'grand-seal');
     els.modeSelect.value = state.mode.id;
     els.gambitSelect.value = state.gambit.id;
   }
   startSheet(district, scene);
-  const foundCount = clamp(parseInt(params.get('found') || '9', 10), 0, state.differences.length - 4);
+  if (shot === 'result') {
+    ledger.certified = {};
+    for (let i = 0; i < 191; i++) ledger.certified[`${Math.floor(i / 16)}-${i % 16}`] = true;
+    ledger.totalScore = 284500;
+  }
+  const foundCount = shot === 'result'
+    ? state.differences.length
+    : clamp(parseInt(params.get('found') || '9', 10), 0, state.differences.length - 4);
   state.elapsed = 96;
   // Stamp a spread of real differences through the real stamping path.
   const spread = state.differences.filter((_, i) => i % 2 === 0)

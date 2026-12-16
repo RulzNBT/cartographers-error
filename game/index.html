@@ -34,12 +34,12 @@
     <label>Mode
       <select id="mode-select" aria-label="Examination mode"></select>
     </label>
-    <label>Seal gambit
+    <label>Gambit
       <select id="gambit-select" aria-label="Seal gambit"></select>
     </label>
-    <button id="btn-hint" type="button">Compass hint (H)</button>
+    <button id="btn-hint" type="button">Hint (H)</button>
     <button id="btn-loupe" type="button" aria-pressed="false">Loupe (L)</button>
-    <button id="btn-restart" type="button">Re-examine</button>
+    <button id="btn-restart" type="button">Restart</button>
   </div>
   </div>
 </section>
@@ -60,12 +60,31 @@
 
 <footer id="bottombar">
   <div id="forger-box">
-    <span id="forger-name">THE FORGER CARTOGRAPHER</span>
-    <div id="forger-track"><div id="forger-fill"></div></div>
+    <svg id="forger-portrait" viewBox="0 0 64 64" role="img" aria-label="The Forger Cartographer">
+      <circle cx="32" cy="32" r="30" fill="#efe3c2" stroke="#8a6f45" stroke-width="3"/>
+      <path d="M14 27 Q32 8 50 27 L46 31 Q32 22 18 31 Z" fill="#33241a"/>
+      <rect x="24" y="10" width="16" height="15" rx="3" fill="#241a10"/>
+      <circle cx="32" cy="39" r="13" fill="#d9a878"/>
+      <path d="M20 45 Q32 58 44 45 L42 61 L22 61 Z" fill="#5b3a24"/>
+      <circle cx="27" cy="38" r="2" fill="#241a10"/><circle cx="37" cy="38" r="2" fill="#241a10"/>
+      <path d="M25 34 L29 36 M39 34 L35 36" stroke="#241a10" stroke-width="2" stroke-linecap="round"/>
+      <path d="M27 47 Q32 44 37 47" fill="none" stroke="#7a2a1c" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="49" cy="50" r="8" fill="#a63d2a" stroke="#7a2a1c" stroke-width="2"/>
+      <text x="49" y="54" text-anchor="middle" font-size="10" fill="#f7edd6">✦</text>
+    </svg>
+    <div id="forger-meta">
+      <span id="forger-name">THE FORGER</span>
+      <div id="forger-track"><div id="forger-fill"></div></div>
+    </div>
     <span id="forger-stamps" aria-label="Forger stamps"></span>
   </div>
+  <div id="hunt-progress" aria-label="Sheet progress">
+    <span id="progress-label">0/15 stamped</span>
+    <div id="progress-track"><div id="progress-fill"></div></div>
+    <span id="streak-label"></span>
+  </div>
   <p id="message" role="status"></p>
-  <p id="controls-line">Click / Enter stamps · H hint · L loupe · A atlas · ? help</p>
+  <p id="controls-line">Click stamp · H hint · L loupe · A atlas</p>
   <ol id="evidence" aria-label="Evidence log"></ol>
 </footer>
 
@@ -88,9 +107,15 @@
 
 <div id="end-overlay" class="overlay-page small" hidden>
   <div id="end-card">
+    <div id="end-seal" aria-hidden="true">✦</div>
     <h2 id="end-title"></h2>
+    <div id="end-stats"></div>
     <p id="end-detail"></p>
     <p id="end-gambit"></p>
+    <div id="ledger-progress">
+      <span id="ledger-label"></span>
+      <div id="ledger-track"><div id="ledger-fill"></div></div>
+    </div>
     <div id="end-actions">
       <button id="btn-next-sheet" type="button">Next sheet</button>
       <button id="btn-retry-sheet" type="button">Re-examine this sheet</button>
