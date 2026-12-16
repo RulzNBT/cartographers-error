@@ -67,7 +67,7 @@ function drawSceneBackdrop(ctx, sheet) {
     ctx.beginPath();ctx.ellipse(x,y,34,11,0,0,Math.PI*2);ctx.ellipse(x+24,y+3,25,9,0,0,Math.PI*2);ctx.fill();}
   // Distant skyline: towers, domes and spires specific in silhouette.
   ctx.fillStyle = night ? 'rgba(28,24,48,.55)' : 'rgba(96,78,58,.42)';
-  for (let i=0;i<11;i++){const x=MAP.x0+i*62-8,h=54+((i*37+sheet.districtIndex*13)%72),y=MAP.y0+150;
+  for (let i=0;i<11;i++){const x=MAP.x0+i*62-8,h=(kind==='harbour'||kind==='canal'?34:kind==='fortress'?92:54)+((i*37+sheet.districtIndex*13)%72),y=MAP.y0+150;
     ctx.fillRect(x,y-h,46,h);
     ctx.beginPath();ctx.moveTo(x-3,y-h);ctx.lineTo(x+23,y-h-24-((i*11)%18));ctx.lineTo(x+49,y-h);ctx.closePath();ctx.fill();
     ctx.fillStyle='rgba(244,201,93,.8)';
@@ -77,8 +77,8 @@ function drawSceneBackdrop(ctx, sheet) {
 }
 function drawForegroundCast(ctx, sheet) {
   const seed=(sheet.districtIndex*7+sheet.sceneIndex*3)%10/10;
-  const xs=[250,360,470];
-  xs.forEach((x,i)=>drawPerson(ctx,x,MAP.y1-18,(seed+i*0.19)%1,3.4+((i+sheet.sceneIndex)%3)*0.35));
+  const xs=[170,300,430,560];
+  xs.forEach((x,i)=>drawPerson(ctx,x,MAP.y1-10,(seed+i*0.19)%1,5.2+((i+sheet.sceneIndex)%3)*0.5));
   ctx.strokeStyle='rgba(70,50,30,.5)';ctx.lineWidth=2;
   for(const x of []){ctx.beginPath();ctx.moveTo(x,MAP.y1-4);ctx.lineTo(x,MAP.y1-72);ctx.stroke();
     ctx.fillStyle='#f4c95d';ctx.beginPath();ctx.arc(x,MAP.y1-78,8,0,Math.PI*2);ctx.fill();
@@ -119,7 +119,7 @@ function drawBlocks(ctx, sheet, alterations) {
       ctx.globalAlpha = 1;
     }
     ctx.strokeStyle = ink.roadCase;
-    ctx.globalAlpha = 0.45; ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.18; ctx.lineWidth = 1;
     ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
     ctx.globalAlpha = 1;
     // Buildings as surveyed roofs: cast shadow, pitched ridge, annex wing,

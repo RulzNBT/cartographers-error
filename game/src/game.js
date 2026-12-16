@@ -139,7 +139,7 @@ function updateHud() {
 function addEvidence(diff) {
   const kind = DIFFERENCE_KINDS.find(k => k.id === diff.kind);
   const li = document.createElement('li');
-  li.innerHTML = `<b>${state.found.size}. ${kind.name}</b> · ${gridRef(diff.x, diff.y)}`;
+  li.innerHTML = `<b>${state.found.size}. ${kind.name}</b> — ${kind.tell} (${gridRef(diff.x, diff.y)})`;
   li.title = kind.tell;
   els.evidence.appendChild(li);
   els.evidence.scrollLeft = els.evidence.scrollWidth;
