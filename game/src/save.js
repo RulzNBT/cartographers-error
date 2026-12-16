@@ -1,4 +1,4 @@
-// save.js — the examiner's ledger, kept in localStorage: which of the 576
+// save.js — the examiner's ledger, kept in localStorage: which of the 768
 // sheets are certified, the best score on each, total score, and settings.
 // A corrupted or foreign ledger is detected and replaced, never trusted.
 

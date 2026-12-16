@@ -1,14 +1,14 @@
-// districts.js — the atlas itself: 36 districts of the fictional imperial
+// districts.js — the atlas itself: 48 districts of the fictional imperial
 // capital, each with its own cartographic character (palette, water, rail,
 // landmark set, street-name pool), and 16 uniquely named survey sheets per
-// district: 576 sheets in all. Names are original to this game.
+// district: 768 sheets in all. Names are original to this game.
 
-export const DISTRICT_COUNT = 36;
+export const DISTRICT_COUNT = 48;
 export const SCENES_PER_DISTRICT = 16;
-export const SCENE_COUNT = DISTRICT_COUNT * SCENES_PER_DISTRICT; // 576
+export const SCENE_COUNT = DISTRICT_COUNT * SCENES_PER_DISTRICT; // 768
 
 // Twelve cartographic archetypes; each district is one archetype in one of
-// three inks, so the atlas reads as one survey drawn by many hands.
+// four inks, so the atlas reads as one survey drawn by many hands.
 const ARCHETYPES = [
   { kind: 'harbour', water: 'harbour', rail: 0.4, glyph: 'anchor',
     landmarks: ['Lighthouse', 'Customs House', 'Tide Gauge', 'Harbour Office', 'Sail Loft', 'Fog Bell', 'Dry Dock', 'Signal Mast', 'Fish Market'],
@@ -48,17 +48,24 @@ const ARCHETYPES = [
     streets: ['Folio', 'Index', 'Wax Seal', 'Docket', 'Endorsement', 'Cartulary', 'Rubric', 'Shelfmark', 'Collation', 'Vigil'] },
 ];
 
-// Three inks per archetype: parchment, blueprint, sepia survey.
+// Four inks per archetype: parchment, blueprint, sepia, verdigris survey.
 const INKS = [
   { name: 'Parchment', paper: '#efe3c2', paperEdge: '#e2d0a4', ink: '#3a2c1c', road: '#fbf6e3', roadCase: '#8a6f45',
     water: '#7fb2c9', waterDeep: '#5d93b4', rail: '#4a3a28', contour: '#8a5a2a', park: '#a9c08a',
-    zones: ['#e8d5a8', '#dfc294', '#d9b98a', '#e6cf9f', '#d3ac7c', '#ecd9ae'], accent: '#a63d2a', gold: '#c9930a' },
+    zones: ['#e8d5a8', '#dfc294', '#d9b98a', '#e6cf9f', '#d3ac7c', '#ecd9ae'], accent: '#a63d2a', gold: '#c9930a',
+    roofs: ['#b98a5e', '#a9714b', '#c49a6b', '#8f6b4a', '#7d7a52', '#a85f4d'] },
   { name: 'Blueprint', paper: '#dfe9ef', paperEdge: '#c3d5e0', ink: '#1d3550', road: '#ffffff', roadCase: '#5b7d99',
     water: '#8fc3dd', waterDeep: '#6aa6c6', rail: '#24425f', contour: '#40637f', park: '#b5d0a8',
-    zones: ['#cfdde8', '#bcd0df', '#c9d8e4', '#b3c8da', '#d6e2ec', '#c2d4e2'], accent: '#b23a2e', gold: '#b8860b' },
+    zones: ['#cfdde8', '#bcd0df', '#c9d8e4', '#b3c8da', '#d6e2ec', '#c2d4e2'], accent: '#b23a2e', gold: '#b8860b',
+    roofs: ['#7d97ad', '#5f7f9c', '#93a9bc', '#4e6d8c', '#6b8a7a', '#a85f4d'] },
   { name: 'Sepia', paper: '#e9dcc4', paperEdge: '#d8c39c', ink: '#43301e', road: '#f7edd6', roadCase: '#97754c',
     water: '#93b8b0', waterDeep: '#729a90', rail: '#513b26', contour: '#7d5226', park: '#b3bd8b',
-    zones: ['#e2cda3', '#d8bd8e', '#cfb183', '#e6d3ab', '#c9a878', '#e9d8b4'], accent: '#96422c', gold: '#c08a00' },
+    zones: ['#e2cda3', '#d8bd8e', '#cfb183', '#e6d3ab', '#c9a878', '#e9d8b4'], accent: '#96422c', gold: '#c08a00',
+    roofs: ['#b08a5f', '#9c7248', '#bd9868', '#86643f', '#7a7350', '#9c5a44'] },
+  { name: 'Verdigris', paper: '#e3ecdc', paperEdge: '#c2d4b4', ink: '#24402e', road: '#fbf8e8', roadCase: '#6d8a5e',
+    water: '#6fb3a8', waterDeep: '#4c9384', rail: '#2c4a34', contour: '#5d7a3a', park: '#9fc48a',
+    zones: ['#d8e4c4', '#c9d9ae', '#bcd0a0', '#e2ebc9', '#aec894', '#d2e0b8'], accent: '#a63d2a', gold: '#b8860b',
+    roofs: ['#8aa06a', '#6d8a52', '#9db07e', '#5d7a48', '#a9714b', '#7d7a52'] },
 ];
 
 const DISTRICT_NAMES = [
@@ -98,6 +105,18 @@ const DISTRICT_NAMES = [
   ['Tailrace Bend', 'the mill gives the river back'],
   ['Encore Row', 'the crowd always asks once more'],
   ['Seal Office Yard', 'wax, ribbon, and finality'],
+  ['Tide Gauge Steps', 'the harbour reads itself aloud'],
+  ['Viadoct Arches', 'trains pass over the washing lines'],
+  ['Saffron Court', 'the air itself is seasoned'],
+  ['Portcullis Green', 'the gate comes down at dusk'],
+  ['Feeder Channel', 'clear water, borrowed briefly'],
+  ['Nocturne Terrace', 'telescopes outnumber chimneys'],
+  ['Lamp Cabin Row', 'every window lit before the shift'],
+  ['Arboretum Gate', 'trees planted by emperors, pruned by clerks'],
+  ['Vellum Arcade', 'degrees sold by the yard'],
+  ['Granary Wharf', 'wheat arrives, flour departs'],
+  ['Marquee Corner', 'your name here, if you pay'],
+  ['Rubric Close', 'red ink means somebody erred'],
 ];
 
 export const DISTRICTS = DISTRICT_NAMES.map(([name, epithet], i) => {
@@ -119,7 +138,7 @@ const SHEET_EPITHETS = [
   'The Examiner Arrives', 'Sealed Tomorrow',
 ];
 
-// 576 unique sheet names: district + sheet epithet (unique per district).
+// 768 unique sheet names: district + sheet epithet (unique per district).
 export function sceneName(districtIndex, sceneIndex) {
   return `${DISTRICTS[districtIndex].name} — ${SHEET_EPITHETS[sceneIndex]}`;
 }
@@ -129,10 +148,10 @@ export function sceneIndexOf(districtIndex, sceneIndex) {
 }
 
 // Difference ramp: 14 on the first sheet rising to 26 on the last,
-// average exactly 20, total exactly 11,520 across the atlas.
-// count(i) + count(575 - i) = 40 for every i, so the sum is 288 * 40.
+// average exactly 20, total exactly 15,360 across the atlas.
+// count(i) + count(767 - i) = 40 for every i, so the sum is 384 * 40.
 export function differenceCount(globalIndex) {
   return 14 + Math.round((12 * globalIndex) / (SCENE_COUNT - 1));
 }
 
-export const TOTAL_DIFFERENCES = 11520;
+export const TOTAL_DIFFERENCES = 15360;

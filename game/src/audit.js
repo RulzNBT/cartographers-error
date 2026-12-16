@@ -1,5 +1,5 @@
 // audit.js — the examiner audits himself. Renders both panels of every one
-// of the 576 sheets and measures, pixel by pixel, that each forged
+// of the 768 sheets and measures, pixel by pixel, that each forged
 // difference really changes the copy inside its own ring, that nothing
 // else changes anywhere, and that counts, kinds and spacing hold across
 // the whole atlas. Run from the browser console: __CE__.auditAllSheets().

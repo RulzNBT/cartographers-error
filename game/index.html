@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Cartographer's Error — 36 districts, 576 sheets, 11,520 forgeries</title>
+<title>The Cartographer's Error — 48 districts, 768 sheets, 15,360 forgeries</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header id="topbar">
   <div id="title-block">
     <h1>THE CARTOGRAPHER'S ERROR</h1>
-    <p id="subtitle">36 districts · 576 survey sheets · 11,520 forged differences · 16 modes · 24 seal gambits</p>
+    <p id="subtitle">48 districts · 768 survey sheets · 15,360 forged differences · 24 modes · 36 seal gambits</p>
   </div>
   <div id="stats" role="status" aria-label="Examination status">
     <div class="stat big"><span class="stat-label">REMAINING</span><span id="stat-remaining">–</span></div>
@@ -28,6 +28,8 @@
 
 <section id="subbar">
   <div id="district-strip" role="tablist" aria-label="Districts"></div>
+  <div id="control-row">
+  <p id="sheet-line"></p>
   <div id="sheet-controls">
     <label>Mode
       <select id="mode-select" aria-label="Examination mode"></select>
@@ -37,11 +39,10 @@
     </label>
     <button id="btn-hint" type="button">Compass hint (H)</button>
     <button id="btn-loupe" type="button" aria-pressed="false">Loupe (L)</button>
-    <button id="btn-restart" type="button">Re-examine sheet</button>
+    <button id="btn-restart" type="button">Re-examine</button>
+  </div>
   </div>
 </section>
-
-<p id="sheet-line"></p>
 
 <main id="panels">
   <figure class="panel" id="panel-a">
@@ -54,7 +55,7 @@
     <canvas class="overlay" id="overlay-b" width="720" height="720"></canvas>
     <figcaption>SHEET B — SUSPECT COPY</figcaption>
   </figure>
-  <canvas id="loupe" width="240" height="240" hidden></canvas>
+  <canvas id="loupe" width="216" height="216" hidden></canvas>
 </main>
 
 <footer id="bottombar">
@@ -64,9 +65,8 @@
     <span id="forger-stamps" aria-label="Forger stamps"></span>
   </div>
   <p id="message" role="status"></p>
+  <p id="controls-line">Click / Enter stamps · H hint · L loupe · A atlas · ? help</p>
   <ol id="evidence" aria-label="Evidence log"></ol>
-  <p id="controls-line">Click either sheet to stamp a difference · Arrow keys move the examiner's crosshair, Enter stamps ·
-    H hint · L loupe · A atlas · ? help · Wrong stamp: −1 ink, −8s · Find all differences before time, ink, or the Forger's third stamp runs out.</p>
 </footer>
 
 <div id="atlas-overlay" class="overlay-page" hidden>

@@ -29,16 +29,44 @@ export function generateSheet(districtIndex, sceneIndex) {
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     const x = vx[c] + 9, y = hy[r] + 9, w = vx[c + 1] - vx[c] - 18, h = hy[r + 1] - hy[r] - 18;
     const zone = rng.pick(ZONE_KINDS);
+    // Buildings as street-frontage terraces: surveyed rows facing the
+    // avenues around a courtyard, not confetti scattered over the block.
+    // Later districts fill more of their frontage (density).
     const buildings = [];
-    const n = Math.round((zone === 'park' ? 2 : 30) * density) + rng.int(0, 8);
-    for (let i = 0; i < n; i++) {
-      buildings.push({
-        x: x + rng.range(3, Math.max(4, w - 14)), y: y + rng.range(3, Math.max(4, h - 11)),
-        w: rng.range(7, 15), h: rng.range(6, 11), tone: rng.next(),
-      });
+    const fill = 0.62 + density * 0.38;
+    const terraceRow = (horizontal, fixed, from, to, depth) => {
+      let cursor = from;
+      while (cursor < to - 9) {
+        const len = Math.min(rng.range(11, 18), to - cursor);
+        if (rng.chance(fill)) {
+          buildings.push(horizontal
+            ? { x: cursor, y: fixed, w: len - 1.5, h: depth, tone: rng.next() }
+            : { x: fixed, y: cursor, w: depth, h: len - 1.5, tone: rng.next() });
+        }
+        cursor += len + rng.range(0.5, 2.5);
+      }
+    };
+    if (zone === 'park') {
+      buildings.push({ x: x + 6, y: y + 6, w: 16, h: 11, tone: rng.next() });
+      buildings.push({ x: x + w - 22, y: y + h - 17, w: 16, h: 11, tone: rng.next() });
+    } else {
+      terraceRow(true, y + 4, x + 4, x + w - 4, rng.range(10, 13));
+      terraceRow(true, y + h - 4 - 12, x + 4, x + w - 4, rng.range(10, 13));
+      terraceRow(false, x + 4, y + 20, y + h - 20, rng.range(10, 13));
+      terraceRow(false, x + w - 4 - 12, y + 20, y + h - 20, rng.range(10, 13));
+      // A larger hall in the courtyard of civic/works/shops blocks.
+      if (zone === 'civic' || zone === 'works' || zone === 'shops') {
+        buildings.push({ x: x + w / 2 - rng.range(13, 18), y: y + h / 2 - rng.range(8, 11),
+          w: rng.range(26, 36), h: rng.range(16, 22), tone: rng.next(), hall: true });
+      } else if (rng.chance(0.6)) { // mews cottages behind the frontage
+        for (let i = 0; i < 3; i++) buildings.push({
+          x: x + rng.range(20, Math.max(21, w - 34)), y: y + rng.range(20, Math.max(21, h - 32)),
+          w: rng.range(10, 15), h: rng.range(8, 12), tone: rng.next() });
+      }
     }
     const trees = [];
-    if (zone === 'park') for (let i = 0; i < 14; i++) trees.push({ x: x + rng.range(6, w - 6), y: y + rng.range(6, h - 6), r: rng.range(3.5, 6.5) });
+    if (zone === 'park') for (let i = 0; i < 16; i++) trees.push({ x: x + rng.range(6, w - 6), y: y + rng.range(6, h - 6), r: rng.range(3.5, 6.5) });
+
     blocks.push({ id: `block-${r}-${c}`, x, y, w, h, zone, tone: rng.int(0, 5), buildings, trees,
       cx: x + w / 2, cy: y + h / 2 });
   }
@@ -112,13 +140,13 @@ export function generateSheet(districtIndex, sceneIndex) {
   for (let i = 0; i < 6; i++) {
     const vertical = i % 2 === 0;
     labels.push({ id: `label-${i}`, text: `${streetNames[i]} ${vertical ? 'Street' : 'Row'}`,
-      x: vertical ? vx[1 + (i % 5)] - 6 : rng.range(MAP.x0 + 90, MAP.x1 - 90),
-      y: vertical ? rng.range(MAP.y0 + 90, MAP.y1 - 90) : hy[1 + (i % 4)] - 6,
+      x: vertical ? vx[1 + (i % 5)] - 7 : rng.range(MAP.x0 + 100, MAP.x1 - 100),
+      y: vertical ? rng.range(MAP.y0 + 100, MAP.y1 - 100) : hy[1 + (i % 4)] + 17,
       angle: vertical ? -Math.PI / 2 : 0 });
   }
   for (let i = 0; i < 4; i++) {
     labels.push({ id: `label-${6 + i}`, text: `${streetNames[6 + i]} Lane`,
-      x: rng.range(MAP.x0 + 80, MAP.x1 - 80), y: hy[1 + i] - 6, angle: 0 });
+      x: rng.range(MAP.x0 + 100, MAP.x1 - 100), y: hy[1 + i] - 7, angle: 0 });
   }
 
   // Legend: eight symbol entries along the bottom strip.

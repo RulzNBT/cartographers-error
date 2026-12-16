@@ -38,7 +38,7 @@ const state = {
   mode: MODES.find(m => m.id === ledger.modeId) || MODES[0],
   gambit: GAMBITS.find(g => g.id === ledger.gambitId) || null,
   sheet: null, differences: [], alterations: null,
-  found: new Set(), foundAt: new Map(), wrongMarks: [],
+  found: new Set(), foundAt: new Map(), foundFx: new Map(), wrongMarks: [],
   wrong: 0, hintsLeft: 0, hintsUsed: 0, loupeUses: 0, loupeOn: false,
   ink: 0, inkStart: 0, timeLeft: 0, timeStart: 0, elapsed: 0,
   score: 0, streak: 0, bestStreak: 0, lastFindElapsed: null,
@@ -72,7 +72,7 @@ function startSheet(district, scene) {
   state.inkStart = Math.max(3, Math.round((n + 8) * mode.ink));
   state.ink = state.inkStart;
   state.hintsLeft = mode.hints;
-  state.found = new Set(); state.foundAt = new Map(); state.wrongMarks = [];
+  state.found = new Set(); state.foundAt = new Map(); state.foundFx = new Map(); state.wrongMarks = [];
   state.wrong = 0; state.hintsUsed = 0; state.loupeUses = 0;
   state.elapsed = 0; state.score = 0; state.streak = 0; state.bestStreak = 0;
   state.lastFindElapsed = null; state.firstFindAt = null;
@@ -98,16 +98,11 @@ function startSheet(district, scene) {
 function updateSheetLine() {
   const d = DISTRICTS[state.district];
   const n = state.differences.length;
-  els.sheetLine.innerHTML = '';
-  const left = document.createElement('span');
-  left.textContent = `District ${state.district + 1}/36 · ${d.name} — ${d.epithet} · ` +
-    `Sheet ${state.scene + 1}/16 · ${sceneName(state.district, state.scene).split(' — ')[1]} · ${n} differences`;
-  const right = document.createElement('span');
-  right.className = 'sealed';
-  right.textContent = state.gambit
-    ? `⚖ ${state.gambit.name}: +${state.gambit.reward} / −${state.gambit.penalty}`
-    : `${state.mode.name} · score ×${state.mode.score}`;
-  els.sheetLine.append(left, right);
+  els.sheetLine.textContent =
+    `District ${state.district + 1}/48 · ${d.name} — ${d.epithet} · Sheet ${state.scene + 1}/16 · ${n} differences` +
+    (state.gambit ? ` · ⚖ +${state.gambit.reward} / −${state.gambit.penalty}`
+                  : ` · score ×${state.mode.score}`);
+  els.sheetLine.title = sceneName(state.district, state.scene);
 }
 
 function updateStrip() {
@@ -185,6 +180,7 @@ function stampAt(x, y) {
     if (state.mode.streakScore && state.streak >= 2) points *= state.mode.streakScore;
     else points += (state.streak - 1) * 15;
     state.score += points;
+    state.foundFx.set(best.id, { at: state.elapsed, points: Math.round(points) });
     state.forgerIdleFor = state.mode.findPushesForger
       ? Math.max(0, state.forgerIdleFor - 15) : 0;
     const kind = DIFFERENCE_KINDS.find(k => k.id === best.kind);
@@ -300,7 +296,7 @@ function endSheet(won, reason) {
       `${reason} ${state.differences.length} forgeries found in ${fmtTime(state.elapsed)}, ` +
       `${state.wrong} false stamps, ${state.hintsUsed} hints. Time bonus +${timeBonus}, ink bonus +${inkBonus}. ` +
       `Sheet score ${Math.round(state.score)}${firstCertification ? ' — first certification of this sheet' : ''}. ` +
-      `Ledger: ${Object.keys(ledger.certified).length}/576 sheets certified, ${ledger.totalScore} total.`;
+      `Ledger: ${Object.keys(ledger.certified).length}/768 sheets certified, ${ledger.totalScore} total.`;
     sfx.win();
   } else {
     els.endTitle.textContent = 'EXAMINATION FAILED';
@@ -337,11 +333,19 @@ function drawOverlays() {
     // Hint sector: a compass ring over the 3x3 sector, never the spot.
     if (state.hintMark && state.elapsed < state.hintMark.until) {
       const h = state.hintMark;
-      const pulse = 108 + Math.sin(state.elapsed * 5) * 7;
+      const pulse = 84 + Math.sin(state.elapsed * 5) * 5;
       ctx.strokeStyle = '#a63d2a'; ctx.lineWidth = 3; ctx.setLineDash([12, 8]);
       ctx.beginPath(); ctx.arc(h.x, h.y, pulse, 0, Math.PI * 2); ctx.stroke();
       ctx.setLineDash([]);
-      drawCompass(ctx, h.x, h.y, 26, state.sheet.district.ink);
+      if (h.tx !== undefined) { // needle tick toward the forgery's bearing
+        const a = Math.atan2(h.ty - h.y, h.tx - h.x);
+        ctx.lineWidth = 4; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(h.x + Math.cos(a) * 30, h.y + Math.sin(a) * 30);
+        ctx.lineTo(h.x + Math.cos(a) * (pulse - 6), h.y + Math.sin(a) * (pulse - 6));
+        ctx.stroke();
+      }
+      drawCompass(ctx, h.x, h.y, 24, state.sheet.district.ink);
     }
     // Found: a gold seal ring on both sheets.
     for (const diff of state.differences) {
@@ -351,13 +355,23 @@ function drawOverlays() {
         const age = state.elapsed - (state.foundAt.get(diff.id) || 0);
         alpha = clamp(1 - Math.max(0, age - state.mode.fadeMarks) / 8, 0.12, 1);
       }
+      // The seal lands: ring pops from wide to settled, points float up.
+      const fx = state.foundFx.get(diff.id);
+      const fxAge = fx ? state.elapsed - fx.at : 99;
+      const pop = fxAge < 0.45 ? 1 + (1 - fxAge / 0.45) ** 2 * 0.55 : 1;
       ctx.globalAlpha = alpha * 0.22; ctx.fillStyle = '#f3d98b';
-      ctx.beginPath(); ctx.arc(diff.x, diff.y, 30, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(diff.x, diff.y, 30 * pop, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = alpha;
       ctx.strokeStyle = '#c9930a'; ctx.lineWidth = 5.5;
-      ctx.beginPath(); ctx.arc(diff.x, diff.y, 30, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(diff.x, diff.y, 30 * pop, 0, Math.PI * 2); ctx.stroke();
       ctx.strokeStyle = '#7a5c00'; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.arc(diff.x, diff.y, 35, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(diff.x, diff.y, 35 * pop, 0, Math.PI * 2); ctx.stroke();
+      if (fx && fxAge < 1.1) {
+        ctx.globalAlpha = alpha * (1 - fxAge / 1.1);
+        ctx.fillStyle = '#7a5c00'; ctx.font = '700 17px Georgia, serif'; ctx.textAlign = 'center';
+        ctx.fillText(`+${fx.points}`, diff.x, diff.y - 38 - fxAge * 26);
+        ctx.globalAlpha = alpha;
+      }
       ctx.fillStyle = '#a63d2a';
       ctx.beginPath(); ctx.arc(diff.x + 24, diff.y - 24, 8, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#f7edd6'; ctx.font = '700 10px Georgia, serif'; ctx.textAlign = 'center';
@@ -429,22 +443,23 @@ function showLoupe(sourceCanvas, p, event) {
   const loupe = els.loupe;
   loupe.hidden = false;
   const panelsRect = $('panels').getBoundingClientRect();
-  loupe.style.left = `${event.clientX - panelsRect.left - 120}px`;
-  loupe.style.top = `${event.clientY - panelsRect.top - 120}px`;
+  const S = 216, C = S / 2;
+  loupe.style.left = `${event.clientX - panelsRect.left - C}px`;
+  loupe.style.top = `${event.clientY - panelsRect.top - C}px`;
   const ctx = loupe.getContext('2d');
-  const zoom = 2.3, view = 240 / zoom;
+  const zoom = 2.3, view = S / zoom;
   ctx.fillStyle = '#efe3c2';
-  ctx.fillRect(0, 0, 240, 240);
-  ctx.drawImage(sourceCanvas, p.x - view / 2, p.y - view / 2, view, view, 0, 0, 240, 240);
+  ctx.fillRect(0, 0, S, S);
+  ctx.drawImage(sourceCanvas, p.x - view / 2, p.y - view / 2, view, view, 0, 0, S, S);
   const overlay = sourceCanvas === els.canvasA ? els.overlayA : els.overlayB;
-  ctx.drawImage(overlay, p.x - view / 2, p.y - view / 2, view, view, 0, 0, 240, 240);
+  ctx.drawImage(overlay, p.x - view / 2, p.y - view / 2, view, view, 0, 0, S, S);
   ctx.strokeStyle = '#a63d2a'; ctx.lineWidth = 1.6;
-  ctx.beginPath(); ctx.arc(120, 120, 26, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(C, C, 24, 0, Math.PI * 2); ctx.stroke();
   ctx.beginPath();
-  ctx.moveTo(120 - 36, 120); ctx.lineTo(120 - 10, 120);
-  ctx.moveTo(120 + 10, 120); ctx.lineTo(120 + 36, 120);
-  ctx.moveTo(120, 120 - 36); ctx.lineTo(120, 120 - 10);
-  ctx.moveTo(120, 120 + 10); ctx.lineTo(120, 120 + 36);
+  ctx.moveTo(C - 34, C); ctx.lineTo(C - 10, C);
+  ctx.moveTo(C + 10, C); ctx.lineTo(C + 34, C);
+  ctx.moveTo(C, C - 34); ctx.lineTo(C, C - 10);
+  ctx.moveTo(C, C + 10); ctx.lineTo(C, C + 34);
   ctx.stroke();
 }
 
@@ -486,12 +501,12 @@ document.addEventListener('keydown', (event) => {
 
 function nextSheet() {
   const idx = sceneIndexOf(state.district, state.scene);
-  const next = (idx + 1) % (36 * SCENES_PER_DISTRICT);
+  const next = (idx + 1) % (48 * SCENES_PER_DISTRICT);
   startSheet(Math.floor(next / SCENES_PER_DISTRICT), next % SCENES_PER_DISTRICT);
 }
 function prevSheet() {
   const idx = sceneIndexOf(state.district, state.scene);
-  const prev = (idx + 36 * SCENES_PER_DISTRICT - 1) % (36 * SCENES_PER_DISTRICT);
+  const prev = (idx + 36 * SCENES_PER_DISTRICT - 1) % (48 * SCENES_PER_DISTRICT);
   startSheet(Math.floor(prev / SCENES_PER_DISTRICT), prev % SCENES_PER_DISTRICT);
 }
 
@@ -512,7 +527,8 @@ setInterval(() => {
   if (state.timeLeft <= 10.5 && state.timeLeft > 0 && Math.abs(state.timeLeft - Math.round(state.timeLeft)) < dt / 2) sfx.tick();
   if (state.timeLeft <= 0) return endSheet(false, 'Time. The copy goes to the seal unexamined.');
   updateHud();
-  if (state.hintMark || state.wrongMarks.length || state.mode.fadeMarks) drawOverlays();
+  if (state.hintMark || state.wrongMarks.length || state.mode.fadeMarks ||
+      [...state.foundFx.values()].some(f => state.elapsed - f.at < 1.15)) drawOverlays();
 }, 100);
 
 // --- Atlas & help ---
@@ -539,9 +555,9 @@ function buildHelp() {
   const gambits = GAMBITS.map(g =>
     `<tr><td><b>${g.name}</b></td><td>${g.wager}</td><td>+${g.reward} / −${g.penalty}</td></tr>`).join('');
   els.helpBody.innerHTML = `
-    <p>The imperial capital is surveyed in <b>36 districts</b> of <b>16 sheets</b> each —
-    <b>576 sheets</b> in the atlas. Somewhere between the survey office and the seal,
-    the Forger Cartographer alters every copy: <b>11,520 forged differences</b> in all,
+    <p>The imperial capital is surveyed in <b>48 districts</b> of <b>16 sheets</b> each —
+    <b>768 sheets</b> in the atlas. Somewhere between the survey office and the seal,
+    the Forger Cartographer alters every copy: <b>15,360 forged differences</b> in all,
     14 on the first sheet rising to 26 on the last. You are the examiner. Stamp every
     place where Sheet B lies about Sheet A, before time, ink, or his third stamp ends you.</p>
     <h3>THE EIGHT FORGERIES</h3>
@@ -646,9 +662,13 @@ function stageShot(params) {
   state.frozen = true;
   if (shot === 'loupe') {
     state.loupeOn = true; state.loupeUses = 1;
+    // Aim the loupe at a readable element (landmark, bridge, repainted
+    // zone) near the sheet's heart, offset so it sits inside the glass.
+    const priority = { landmark: 0, bridge: 60, zone: 120, road: 180, rail: 220, label: 260, contour: 300, legend: 600 };
     const target = state.differences.filter(d => !state.found.has(d.id))
-      .sort((a, b) => Math.hypot(a.x - 430, a.y - 360) - Math.hypot(b.x - 430, b.y - 360))[0];
-    state.crosshair = { x: target.x - 26, y: target.y + 18 };
+      .sort((a, b) => (Math.hypot(a.x - 430, a.y - 360) + priority[a.kind]) -
+                      (Math.hypot(b.x - 430, b.y - 360) + priority[b.kind]))[0];
+    state.crosshair = { x: target.x - 34, y: target.y + 26 };
     state.crosshairVisible = true;
     useHintStaged();
     requestAnimationFrame(() => {
@@ -677,7 +697,9 @@ function useHintStaged() {
   const sectorY = clamp(Math.floor(target.y / (PANEL / 3)), 0, 2);
   state.hintMark = { x: (sectorX + 0.5) * (PANEL / 3), y: (sectorY + 0.5) * (PANEL / 3),
     until: state.elapsed + 60, tx: target.x, ty: target.y };
-  setMessage('The compass needle settles north-east. Search that sector of the sheet.');
+  const dirs = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
+  const dir = dirs[Math.round(((Math.atan2(target.y - state.crosshair.y, target.x - state.crosshair.x) * 180 / Math.PI) + 360) % 360 / 45) % 8];
+  setMessage(`The compass needle settles ${dir}. Search that sector of the sheet.`);
 }
 
 fillSelects();
@@ -685,7 +707,7 @@ paintSound();
 startSheet(state.district, state.scene);
 stageShot(new URLSearchParams(location.search));
 
-// Exposed for the offline audit (pixel fairness over all 576 sheets) and
+// Exposed for the offline audit (pixel fairness over all 768 sheets) and
 // for players who read source. No gameplay depends on it.
 window.__CE__ = {
   state, startSheet, stampAt, useHint, toggleAtlas, huntRecord,

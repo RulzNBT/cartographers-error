@@ -47,16 +47,22 @@ function candidatesFor(kind, sheet, rng) {
     }
     case 'bridge':
       return sheet.bridges.map(b => ({ targetId: b.id, x: b.x, y: b.y, data: {} }));
-    case 'label':
+    case 'label': {
+      // A foreign street name, not another street of this district: the
+      // swapped label never duplicates a true label elsewhere on the sheet.
+      const FOREIGN = ['Alderman', 'Bishop', 'Canal', 'Drovers', 'Elm', 'Foundry',
+        'Granary', 'Holloway', 'Ironmonger', 'Jubilee', 'Kestrel', 'Limekiln',
+        'Maltster', 'Nightingale', 'Ostler', 'Pinfold', 'Quarry', 'Ropemaker',
+        'Saltpeter', 'Tannery', 'Underhill', 'Vintner', 'Woolpack', 'Yardley'];
       return sheet.labels.map(l => {
         const current = l.text.split(' ')[0];
-        const others = sheet.district.streets.filter(s =>
+        const others = FOREIGN.filter(s =>
           s !== current && s[0] !== current[0] && Math.abs(s.length - current.length) >= 2);
-        const pool = others.length ? others
-          : sheet.district.streets.filter(s => s !== current);
+        const pool = others.length ? others : FOREIGN.filter(s => s !== current);
         return { targetId: l.id, x: l.x, y: l.y,
           data: { newText: `${rng.pick(pool)} ${l.text.split(' ').pop()}` } };
       });
+    }
     case 'landmark':
       return sheet.landmarks.map(m => ({ targetId: m.id, x: m.x, y: m.y,
         data: { newGlyph: rng.pick(GLYPHS.filter(g => g !== m.glyph)) } }));

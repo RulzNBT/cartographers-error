@@ -1,5 +1,5 @@
-// atlas-view.js — the atlas page: all 36 districts as thumbnail sheets,
-// each with its 16 survey sheets as clickable cells (576 in all). Certified
+// atlas-view.js — the atlas page: all 48 districts as thumbnail sheets,
+// each with its 16 survey sheets as clickable cells (768 in all). Certified
 // sheets are marked from the ledger; clicking a cell opens that sheet.
 
 import { DISTRICTS, SCENES_PER_DISTRICT, sceneName, differenceCount, sceneIndexOf } from './districts.js';
@@ -17,7 +17,9 @@ export function buildAtlas(gridEl, summaryEl, ledger, current, onOpenSheet) {
     thumb.width = 180; thumb.height = 148;
     thumb.setAttribute('aria-label', `Thumbnail sheet of ${district.name}`);
     const tctx = thumb.getContext('2d');
-    tctx.scale(180 / 720, 148 / 720);
+    // Uniform scale, cropped to the map itself: no squashed districts.
+    tctx.scale(180 / 720, 180 / 720);
+    tctx.translate(0, -64);
     renderSheet(tctx, generateSheet(d, 0), null, `DISTRICT ${d + 1}`);
     card.appendChild(thumb);
 
@@ -56,6 +58,9 @@ export function buildAtlas(gridEl, summaryEl, ledger, current, onOpenSheet) {
     gridEl.appendChild(card);
   });
   summaryEl.textContent =
-    `36 districts · 576 sheets · 11,520 forged differences · ${certifiedTotal} sheets certified in your ledger. ` +
+    '48 districts · 768 sheets · 15,360 forged differences · ' +
+    (certifiedTotal > 0
+      ? `${certifiedTotal} sheets certified in your ledger. `
+      : 'your ledger tracks every certified sheet. ') +
     'Every cell opens its sheet.';
 }

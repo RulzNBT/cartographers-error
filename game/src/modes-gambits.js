@@ -1,4 +1,4 @@
-// modes-gambits.js — sixteen examination modes and twenty-four seal
+// modes-gambits.js — twenty-four examination modes and thirty-six seal
 // gambits. Every entry is a real rule: modes change time, ink, hints,
 // scoring, the forger's patience or what a mistake costs; gambits are
 // wagers sealed before the hunt and settled, win or lose, at its end.
@@ -36,6 +36,22 @@ export const MODES = [
     time: 1, ink: 1, hints: 2, score: 2, wrongInk: 1, wrongTime: 10, forgerIdle: 30, findPushesForger: true },
   { id: 'final-audit', name: 'Final Audit', rule: 'The whole office watches. The harshest desk.',
     time: 0.75, ink: 0.7, hints: 1, score: 2.6, wrongInk: 2, wrongTime: 15, forgerIdle: 32 },
+  { id: 'tide-table', name: 'Tide Table', rule: 'The harbour clock rules: less time, richer score.',
+    time: 0.7, ink: 1.1, hints: 3, score: 1.9, wrongInk: 1, wrongTime: 10, forgerIdle: 40 },
+  { id: 'archivists-desk', name: 'Archivist’s Desk', rule: 'Hints aplenty, ink counted to the drop.',
+    time: 1.1, ink: 0.6, hints: 8, score: 1.3, wrongInk: 1, wrongTime: 6, forgerIdle: 60 },
+  { id: 'wax-and-ribbon', name: 'Wax and Ribbon', rule: 'He stamps often; mistakes sting double.',
+    time: 1.05, ink: 1.2, hints: 2, score: 2.1, wrongInk: 2, wrongTime: 12, forgerIdle: 28 },
+  { id: 'surveyors-apprentice', name: 'Surveyor’s Apprentice', rule: 'A forgiving desk for learning the trade.',
+    time: 1.6, ink: 1.6, hints: 5, score: 0.8, wrongInk: 1, wrongTime: 4, forgerIdle: 70 },
+  { id: 'midnight-proof', name: 'Midnight Proof', rule: 'Lamplight and a fast clock, for triple score.',
+    time: 0.85, ink: 1, hints: 2, score: 2.4, wrongInk: 1, wrongTime: 10, forgerIdle: 44, nightDesk: true },
+  { id: 'golden-hour', name: 'Golden Hour', rule: 'Swift streaks pay; the forger naps longer.',
+    time: 0.95, ink: 1, hints: 3, score: 1.2, wrongInk: 1, wrongTime: 8, forgerIdle: 58, streakWindow: 6, streakScore: 2.5 },
+  { id: 'iron-rule', name: 'Iron Rule', rule: 'Two wrong stamps end it. The office respects nerve.',
+    time: 1.2, ink: 0.1, hints: 3, score: 2.8, wrongInk: 2, wrongTime: 0, forgerIdle: 52 },
+  { id: 'emperors-examination', name: 'Emperor’s Examination', rule: 'No hints, fast forger, fading marks. Glory only.',
+    time: 0.9, ink: 0.9, hints: 0, score: 3.2, wrongInk: 2, wrongTime: 14, forgerIdle: 30, fadeMarks: 25 },
 ];
 
 // A gambit: seal it before the first stamp. At the end of the sheet the
@@ -66,6 +82,18 @@ export const GAMBITS = [
   { id: 'sprinter', name: 'Sprinter’s Seal', wager: 'Half the sheet found in the first third of the clock', test: 'halfByFrac', at: 0.34, reward: 480, penalty: 240 },
   { id: 'closer', name: 'The Closer', wager: 'The last five finds inside thirty seconds', test: 'lastFiveWithin', at: 30, reward: 520, penalty: 260 },
   { id: 'grand-seal', name: 'The Grand Seal', wager: 'Clean, hintless, and half the clock to spare', test: 'grandSeal', at: 1, reward: 1200, penalty: 550 },
+  { id: 'haste-3', name: 'Seal of Haste III', wager: 'Finish with three quarters of the clock left', test: 'timeLeftFrac', at: 0.75, reward: 900, penalty: 400 },
+  { id: 'streak-12', name: 'Twelve in a Breath', wager: 'A streak of twelve finds, ten seconds apart at most', test: 'bestStreak', at: 12, reward: 1100, penalty: 500 },
+  { id: 'first-blood-3', name: 'First Blood, Instant', wager: 'First find inside five seconds', test: 'firstFindWithin', at: 5, reward: 650, penalty: 300 },
+  { id: 'ink-rich-2', name: 'Ink Baron', wager: 'Finish with three quarters of your ink unspent', test: 'inkLeftFrac', at: 0.75, reward: 520, penalty: 240 },
+  { id: 'steady-3', name: 'Clockwork', wager: 'Never go fifteen seconds without a find', test: 'maxGapAtMost', at: 15, reward: 950, penalty: 430 },
+  { id: 'last-breath', name: 'Last Breath', wager: 'Finish with under eight seconds left — and finish', test: 'timeLeftUnder', at: 8, reward: 800, penalty: 360 },
+  { id: 'sprinter-2', name: 'Lightning Survey', wager: 'Half the sheet found in the first quarter of the clock', test: 'halfByFrac', at: 0.25, reward: 760, penalty: 340 },
+  { id: 'closer-2', name: 'The Guillotine', wager: 'The last five finds inside eighteen seconds', test: 'lastFiveWithin', at: 18, reward: 840, penalty: 380 },
+  { id: 'kinds-4', name: 'Four Confessions', wager: 'Find at least four different kinds', test: 'kindsFound', at: 4, reward: 90, penalty: 50 },
+  { id: 'wrong-2', name: 'Two Smudges', wager: 'At most two wrong stamps', test: 'wrongAtMost', at: 2, reward: 110, penalty: 60 },
+  { id: 'hints-2', name: 'Two Questions', wager: 'Use at most two hints', test: 'hintsAtMost', at: 2, reward: 100, penalty: 55 },
+  { id: 'forger-twice', name: 'Twice Bitten', wager: 'He lands at most two stamps', test: 'forgerStampsAtMost', at: 2, reward: 90, penalty: 50 },
 ];
 
 // Judges one gambit against a finished hunt record. Returns true/false.
