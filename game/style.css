@@ -47,7 +47,7 @@ button:focus-visible, select:focus-visible { outline: 3px solid var(--brass); ou
 }
 #district-strip { display: flex; gap: 3px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
 #district-strip button {
-  flex: 1 1 0; min-width: 0; padding: 0.5px 0; font-size: 11px; position: relative; flex: none;
+  flex: 1 1 0; min-width: 0; padding: 0.5px 0; font-size: 10.5px; position: relative;
 }
 #district-strip button.current { background: linear-gradient(#e8c96a, var(--brass)); font-weight: 700; }
 #district-strip button .done-dot {
@@ -90,7 +90,8 @@ button:focus-visible, select:focus-visible { outline: 3px solid var(--brass); ou
 #forger-stamps { font-size: 15px; color: #e0654a; letter-spacing: 2px; min-width: 52px; }
 #message { font-size: 13.5px; font-style: italic; color: var(--parchment); min-height: 18px; }
 #evidence {
-  grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 3px; list-style: none;
+  grid-column: 1 / -1; display: flex; flex-wrap: nowrap; gap: 3px; list-style: none;
+  overflow-x: auto; scrollbar-width: none;
   font-size: 10.5px; color: #d9c69a; min-height: 17px;
 }
 #evidence li { background: #00000044; border: 1px solid #8a6f4555; border-radius: 10px; padding: 0.5px 5px; white-space: nowrap; }
@@ -115,15 +116,15 @@ button:focus-visible, select:focus-visible { outline: 3px solid var(--brass); ou
 .atlas-card {
   min-width: 0;
   background: linear-gradient(var(--parchment), var(--parchment-2)); color: var(--ink);
-  border: 2px solid #8a6f45; border-radius: 6px; padding: 5px; box-shadow: 0 5px 14px #00000066;
+  border: 2px solid #8a6f45; border-radius: 6px; padding: 4px; box-shadow: 0 5px 14px #00000066;
 }
 .atlas-card.current { border-color: var(--brass); box-shadow: 0 0 0 2px var(--brass), 0 5px 14px #00000066; }
 .atlas-card canvas { width: 100%; height: auto; display: block; border: 1px solid #8a6f45; }
 .atlas-card h3 { font-size: 10px; margin: 4px 0 1px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .atlas-card .epithet { display: none; }
-.atlas-card .atlas-foot { font-size: 9.5px; font-style: italic; color: #7a5c33; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.atlas-card .atlas-foot { font-size: 8.5px; font-style: italic; color: #7a5c33; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .atlas-cells { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; margin-top: 5px; }
-.atlas-cells button { padding: 1.5px 0; font-size: 9.5px; min-width: 0; }
+.atlas-cells button { padding: 1px 0; font-size: 8.5px; min-width: 0; }
 .atlas-cells button.certified { background: linear-gradient(#b7c9a3, #8fae74); font-weight: 700; }
 .atlas-cells button.current { background: linear-gradient(#e8c96a, var(--brass)); font-weight: 700; }
 

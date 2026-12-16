@@ -53,14 +53,14 @@ export function buildAtlas(gridEl, summaryEl, ledger, current, onOpenSheet) {
     foot.className = 'atlas-foot';
     const first = differenceCount(sceneIndexOf(d, 0));
     const last = differenceCount(sceneIndexOf(d, SCENES_PER_DISTRICT - 1));
-    foot.textContent = `${certifiedHere}/16 certified · ${first}–${last} differences per sheet`;
+    foot.textContent = `${certifiedHere}/16 certified · ${first}–${last}`;
     card.appendChild(foot);
     gridEl.appendChild(card);
   });
   summaryEl.textContent =
     '48 districts · 768 sheets · 15,360 forged differences · ' +
     (certifiedTotal > 0
-      ? `${certifiedTotal} sheets certified in your ledger. `
+      ? `${certifiedTotal} sheet${certifiedTotal === 1 ? '' : 's'} certified in your ledger. `
       : 'your ledger tracks every certified sheet. ') +
     'Every cell opens its sheet.';
 }

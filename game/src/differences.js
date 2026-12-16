@@ -25,7 +25,7 @@ const ZONE_REPAINTS = ['#6f9e4a', '#c25e4a', '#4a6fc2', '#d9a441', '#8a5fc2', '#
 // Click radius per kind: the ring must cover the element that changed,
 // so stamping anywhere on the visible lie counts (nearest ring wins).
 export const HIT_RADIUS = { road: 54, bridge: 54, label: 56, landmark: 40,
-  rail: 50, contour: 70, zone: 64, legend: 44 };
+  rail: 50, contour: 70, zone: 68, legend: 44 };
 
 function hexRgb(hex) {
   return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];

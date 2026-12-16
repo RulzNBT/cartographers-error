@@ -16,7 +16,7 @@ const ZONE_KINDS = ['houses', 'houses', 'houses', 'shops', 'works', 'civic', 'pa
 export function generateSheet(districtIndex, sceneIndex) {
   const district = DISTRICTS[districtIndex];
   const rng = makeRng(hashSeed(districtIndex + 1, sceneIndex + 1, 0xc0ffee));
-  const density = 0.55 + (districtIndex / 35) * 0.45; // later districts denser
+  const density = 0.55 + (districtIndex / 47) * 0.45; // later districts denser
 
   // Avenue grid: jittered verticals and horizontals.
   const cols = 6, rows = 5;

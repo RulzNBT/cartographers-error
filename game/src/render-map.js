@@ -219,7 +219,7 @@ function drawContours(ctx, sheet, alterations) {
       const cy = hill.y;
       const r = Math.max(7, hill.r0 + ring * 13 + (alt ? alt.data.dr : 0));
       ctx.lineWidth = ring === 0 ? 3.4 : 2.9;
-      ctx.globalAlpha = 0.76;
+      ctx.globalAlpha = 0.8;
       ctx.beginPath();
       ctx.ellipse(cx, cy, r, r * hill.squash, hill.rot, 0, Math.PI * 2);
       ctx.stroke();

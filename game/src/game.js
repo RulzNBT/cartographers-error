@@ -33,7 +33,7 @@ const ledger = loadLedger();
 setMuted(Boolean(ledger.muted));
 
 const state = {
-  district: clamp(ledger.district | 0, 0, 35),
+  district: clamp(ledger.district | 0, 0, DISTRICTS.length - 1),
   scene: clamp(ledger.scene | 0, 0, 15),
   mode: MODES.find(m => m.id === ledger.modeId) || MODES[0],
   gambit: GAMBITS.find(g => g.id === ledger.gambitId) || null,
@@ -98,10 +98,10 @@ function startSheet(district, scene) {
 function updateSheetLine() {
   const d = DISTRICTS[state.district];
   const n = state.differences.length;
-  els.sheetLine.textContent =
-    `District ${state.district + 1}/48 · ${d.name} — ${d.epithet} · Sheet ${state.scene + 1}/16 · ${n} differences` +
-    (state.gambit ? ` · ⚖ +${state.gambit.reward} / −${state.gambit.penalty}`
-                  : ` · score ×${state.mode.score}`);
+  els.sheetLine.textContent = state.gambit
+    ? `District ${state.district + 1}/48 · ${d.name} · Sheet ${state.scene + 1}/16 · ${n} differences · ⚖ +${state.gambit.reward} / −${state.gambit.penalty}`
+    : `District ${state.district + 1}/48 · ${d.name} — ${d.epithet} · Sheet ${state.scene + 1}/16 · ${n} differences` +
+      (state.mode.score !== 1 ? ` · score ×${state.mode.score}` : '');
   els.sheetLine.title = sceneName(state.district, state.scene);
 }
 
@@ -152,6 +152,7 @@ function addEvidence(diff) {
   li.innerHTML = `<b>✓ ${kind.name}</b> · ${gridRef(diff.x, diff.y)}`;
   li.title = kind.tell;
   els.evidence.appendChild(li);
+  els.evidence.scrollLeft = els.evidence.scrollWidth;
 }
 
 function stampAt(x, y) {
@@ -501,12 +502,12 @@ document.addEventListener('keydown', (event) => {
 
 function nextSheet() {
   const idx = sceneIndexOf(state.district, state.scene);
-  const next = (idx + 1) % (48 * SCENES_PER_DISTRICT);
+  const next = (idx + 1) % (DISTRICTS.length * SCENES_PER_DISTRICT);
   startSheet(Math.floor(next / SCENES_PER_DISTRICT), next % SCENES_PER_DISTRICT);
 }
 function prevSheet() {
   const idx = sceneIndexOf(state.district, state.scene);
-  const prev = (idx + 36 * SCENES_PER_DISTRICT - 1) % (48 * SCENES_PER_DISTRICT);
+  const prev = (idx + DISTRICTS.length * SCENES_PER_DISTRICT - 1) % (DISTRICTS.length * SCENES_PER_DISTRICT);
   startSheet(Math.floor(prev / SCENES_PER_DISTRICT), prev % SCENES_PER_DISTRICT);
 }
 
@@ -569,9 +570,9 @@ function buildHelp() {
     <p>Idle too long and he stamps the sheet himself, in wax, in the margin:
     −${FORGER.timeCost} seconds, −${FORGER.inkCost} ink, and a taunt. Three of his stamps ratify the
     forgery and the examination fails. The red bar is his patience running out.</p>
-    <h3>SIXTEEN EXAMINATION MODES</h3>
+    <h3>TWENTY-FOUR EXAMINATION MODES</h3>
     <table><tr><th>Mode</th><th>Rule</th><th>Score</th></tr>${modes}</table>
-    <h3>TWENTY-FOUR SEAL GAMBITS</h3>
+    <h3>THIRTY-SIX SEAL GAMBITS</h3>
     <p>Seal one wager before the hunt. It settles at the end of the sheet, paid or
     forfeit in full view. An unfinished sheet settles no wager in your favour.</p>
     <table><tr><th>Gambit</th><th>Wager</th><th>Reward / penalty</th></tr>${gambits}</table>
@@ -594,7 +595,7 @@ function fillSelects() {
   for (const gambit of GAMBITS) {
     const opt = document.createElement('option');
     opt.value = gambit.id;
-    opt.textContent = `${gambit.name} (+${gambit.reward}/−${gambit.penalty})`;
+    opt.textContent = `${gambit.name} +${gambit.reward}/−${gambit.penalty}`;
     opt.title = gambit.wager;
     els.gambitSelect.appendChild(opt);
   }
@@ -639,7 +640,7 @@ soundBtn.addEventListener('click', () => {
 function stageShot(params) {
   const shot = params.get('shot');
   if (!shot) return;
-  const district = clamp(parseInt(params.get('district') || '4', 10), 0, 35);
+  const district = clamp(parseInt(params.get('district') || '4', 10), 0, DISTRICTS.length - 1);
   const scene = clamp(parseInt(params.get('scene') || '2', 10), 0, 15);
   if (shot === 'gambit') {
     state.mode = MODES.find(m => m.id === 'cartographers-duel');
@@ -665,10 +666,16 @@ function stageShot(params) {
     // Aim the loupe at a readable element (landmark, bridge, repainted
     // zone) near the sheet's heart, offset so it sits inside the glass.
     const priority = { landmark: 0, bridge: 60, zone: 120, road: 180, rail: 220, label: 260, contour: 300, legend: 600 };
-    const target = state.differences.filter(d => !state.found.has(d.id))
+    const central = state.differences.filter(d => !state.found.has(d.id) &&
+      d.x > 170 && d.x < 550 && d.y > 190 && d.y < 540);
+    const pool = central.length ? central : state.differences.filter(d => !state.found.has(d.id));
+    const target = pool.slice()
       .sort((a, b) => (Math.hypot(a.x - 430, a.y - 360) + priority[a.kind]) -
                       (Math.hypot(b.x - 430, b.y - 360) + priority[b.kind]))[0];
     state.crosshair = { x: target.x - 34, y: target.y + 26 };
+    state.shotHintTarget = pool.filter(d => d !== target)
+      .sort((a, b) => Math.hypot(b.x - target.x, b.y - target.y) -
+                      Math.hypot(a.x - target.x, a.y - target.y))[0] || target;
     state.crosshairVisible = true;
     useHintStaged();
     requestAnimationFrame(() => {
@@ -692,7 +699,8 @@ function stageShot(params) {
 function useHintStaged() {
   state.hintsLeft = Math.max(0, state.hintsLeft - 1);
   state.hintsUsed = 1;
-  const target = state.differences.find(d => !state.found.has(d.id));
+  const target = state.shotHintTarget ||
+    state.differences.find(d => !state.found.has(d.id));
   const sectorX = clamp(Math.floor(target.x / (PANEL / 3)), 0, 2);
   const sectorY = clamp(Math.floor(target.y / (PANEL / 3)), 0, 2);
   state.hintMark = { x: (sectorX + 0.5) * (PANEL / 3), y: (sectorY + 0.5) * (PANEL / 3),
