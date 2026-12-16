@@ -14,7 +14,7 @@ export function renderSheet(ctx, sheet, alterations, panelLabel) {
   // Paper grain: fixed hatch so both panels share it identically.
   ctx.strokeStyle = ink.paperEdge;
   ctx.lineWidth = 1;
-  ctx.globalAlpha = 0.16;
+  ctx.globalAlpha = 0.07;
   for (let x = -PANEL; x < PANEL; x += 72) {
     ctx.beginPath(); ctx.moveTo(x, PANEL); ctx.lineTo(x + PANEL, 0); ctx.stroke();
   }
@@ -29,9 +29,10 @@ export function renderSheet(ctx, sheet, alterations, panelLabel) {
   drawWater(ctx, sheet);
   drawRail(ctx, sheet, alterations);
   drawLife(ctx, sheet);
+  drawHeroFeature(ctx, sheet);
+  drawLabels(ctx, sheet, alterations);
   drawLandmarks(ctx, sheet, alterations);
   drawBridges(ctx, sheet, alterations);
-  drawLabels(ctx, sheet, alterations);
   drawContours(ctx, sheet, alterations);
   drawDistrictWatermark(ctx, sheet);
   drawLegend(ctx, sheet, alterations);
@@ -46,10 +47,10 @@ function drawBlocks(ctx, sheet, alterations) {
     ctx.fillStyle = b.zone === 'park' ? ink.park : ink.zones[b.tone];
     ctx.fillRect(b.x, b.y, b.w, b.h);
     if (alt) { // the repainted zone: wrong legal colour, hatched like fresh ink
-      ctx.globalAlpha = 0.5;
+      ctx.globalAlpha = 0.74;
       ctx.fillStyle = alt.data.newFill;
       ctx.fillRect(b.x, b.y, b.w, b.h);
-      ctx.globalAlpha = 0.28; ctx.strokeStyle = alt.data.newFill; ctx.lineWidth = 2.2;
+      ctx.globalAlpha = 0.55; ctx.strokeStyle = alt.data.newFill; ctx.lineWidth = 3.2;
       ctx.save(); ctx.beginPath(); ctx.rect(b.x, b.y, b.w, b.h); ctx.clip();
       ctx.beginPath();
       for (let hx = b.x - b.h; hx < b.x + b.w; hx += 11) {
@@ -78,10 +79,10 @@ function drawBlocks(ctx, sheet, alterations) {
       ctx.fillRect(bd.x + 1, bd.y + h - 3.5, w - 2, 3.5); ctx.globalAlpha = 1;
       if (w > 17 && h > 12) { // lit windows — inhabited, not surveyed voids
         ctx.fillStyle = '#f4c95d';
-        const wins = 2 + Math.floor(seed * 3);
+        const wins = 2 + Math.floor(seed * 2);
         for (let wi = 0; wi < wins; wi++) {
           ctx.globalAlpha = 0.55 + ((seed * (wi + 3)) % 0.4);
-          ctx.fillRect(bd.x + 3 + ((seed * 97 + wi * 11) % Math.max(4, w - 9)), bd.y + h - 8, 3.2, 4.2);
+          ctx.fillRect(bd.x + 4 + ((seed * 97 + wi * 13) % Math.max(5, w - 11)), bd.y + h - 9, 4.6, 5.6);
         }
         ctx.globalAlpha = 1;
       }
@@ -97,7 +98,7 @@ function drawBlocks(ctx, sheet, alterations) {
       ctx.stroke();
       if (bd.hall && seed < 0.55) { ctx.globalAlpha = 0.85; ctx.fillStyle = ink.paper;
         ctx.fillRect(bd.x + w * 0.36, bd.y + h * 0.3, w * 0.28, h * 0.4); } // courtyard
-      if (w > 24 && h > 16) { // chimney + dormer: inhabited roofs, not flat blocks
+      if (w > 34 && h > 22) { // chimney + dormer: inhabited roofs, not flat blocks
         ctx.globalAlpha = 0.9; ctx.fillStyle = ink.ink;
         ctx.fillRect(bd.x + w * (0.16 + seed * 0.55), bd.y + 3, 4, 6);
         ctx.fillStyle = ink.paper;
@@ -105,12 +106,6 @@ function drawBlocks(ctx, sheet, alterations) {
       }
     }
     ctx.globalAlpha = 1;
-    // Back alleys quartering the block.
-    ctx.strokeStyle = ink.paper; ctx.globalAlpha = 0.16; ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(b.x + b.w / 2, b.y + 3); ctx.lineTo(b.x + b.w / 2, b.y + b.h - 3);
-    ctx.moveTo(b.x + 3, b.y + b.h / 2); ctx.lineTo(b.x + b.w - 3, b.y + b.h / 2);
-    ctx.stroke(); ctx.globalAlpha = 1;
     drawDistrictDressing(ctx, sheet, b, ink);
     drawZoneMarks(ctx, b, ink);
     if (b.zone === 'park') { // gravel walks crossing at a fountain plaza
@@ -132,14 +127,6 @@ function drawBlocks(ctx, sheet, alterations) {
       ctx.beginPath(); ctx.arc(t.x - t.r * 0.5, t.y - t.r * 0.55, t.r * 0.38, 0, Math.PI * 2); ctx.fill();
     }
   }
-  // Trade glyphs of the district, stamped small on the blocks.
-  ctx.fillStyle = ink.ink;
-  sheet.decorations.forEach((d, i) => {
-    if (i % 2) return;
-    ctx.globalAlpha = 0.18;
-    drawGlyph(ctx, d.glyph, d.x, d.y, 9 * d.s, ink.ink);
-  });
-  ctx.globalAlpha = 1;
 }
 
 // Each archetype dresses its courtyards differently, so the 48 districts
@@ -238,21 +225,18 @@ function drawContours(ctx, sheet, alterations) {
       const cx = hill.x;
       const cy = hill.y;
       const r = Math.max(7, hill.r0 + ring * 13 + (alt ? alt.data.dr : 0));
-      ctx.lineWidth = alt ? 4.2 : (ring === 0 ? 2.5 : 2.1);
-      ctx.globalAlpha = alt ? 0.96 : 0.52;
+      if (alt) { // fresh ink glow under the shifted ring
+        ctx.lineWidth = 11; ctx.globalAlpha = 0.35; ctx.strokeStyle = ink.accent;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, r, r * hill.squash, hill.rot, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = ink.contour;
+      }
+      ctx.lineWidth = alt ? 6.4 : (ring === 0 ? 2.2 : 1.7);
+      ctx.globalAlpha = alt ? 0.98 : 0.38;
       ctx.beginPath();
       ctx.ellipse(cx, cy, r, r * hill.squash, hill.rot, 0, Math.PI * 2);
       ctx.stroke();
-      // Hachures on the outermost ring, the surveyor's signature.
-      if (ring === hill.rings - 1) {
-        ctx.globalAlpha = 0.32;
-        for (let i = 0; i < 4; i++) {
-          const a = (i / 4) * Math.PI * 2 + hill.rot;
-          const x1 = cx + Math.cos(a) * r, y1 = cy + Math.sin(a) * r * hill.squash;
-          ctx.beginPath(); ctx.moveTo(x1, y1);
-          ctx.lineTo(x1 + Math.cos(a) * 5, y1 + Math.sin(a) * 5); ctx.stroke();
-        }
-      }
     }
     ctx.globalAlpha = 1;
     ctx.fillStyle = ink.contour;
@@ -387,9 +371,9 @@ function drawRail(ctx, sheet, alterations) {
     for (const edge of [g - 0.07, g + 0.07]) {
       const p = pointAlong(sheet.rail.points, edge);
       const nx = Math.cos(p.angle + Math.PI / 2), ny = Math.sin(p.angle + Math.PI / 2);
-      ctx.strokeStyle = ink.accent; ctx.lineWidth = 6;
+      ctx.strokeStyle = ink.accent; ctx.lineWidth = 8;
       ctx.beginPath();
-      ctx.moveTo(p.x - nx * 11, p.y - ny * 11); ctx.lineTo(p.x + nx * 11, p.y + ny * 11);
+      ctx.moveTo(p.x - nx * 14, p.y - ny * 14); ctx.lineTo(p.x + nx * 14, p.y + ny * 14);
       ctx.stroke();
     }
   }
@@ -490,6 +474,201 @@ function drawBridges(ctx, sheet, alterations) {
     }
     ctx.restore();
   }
+}
+
+// --- Hero feature -------------------------------------------------------
+// One large, inhabited set-piece per sheet, drawn in the courtyard of a
+// central block and specific to the district's trade: a ship under crane,
+// a train at the platform, market stalls, a fortress wall, lock gates, a
+// dome and telescope, a mine headframe, a bandstand maze, a quadrangle
+// spire, a mill wheel, a theatre marquee, archive shelves. Identical on
+// both sheets; landmarks, labels, bridges and contours draw over it, so
+// no forgery hides beneath it. This is what makes the 48 districts read
+// as twelve different places, not one grid in four inks.
+function drawHeroFeature(ctx, sheet) {
+  const ink = sheet.district.ink;
+  // Central block, clear of landmark medallions and bridges, so the
+  // set-piece is never buried under a medallion; scene varies the choice.
+  const blocks = sheet.blocks.filter(b => b.zone !== 'park');
+  const scored = blocks.map((b, i) => {
+    let score = Math.hypot(b.cx - PANEL / 2, b.cy - PANEL / 2) * 0.6
+      + ((i * 37 + sheet.sceneIndex * 11 + sheet.districtIndex * 5) % 23);
+    const avoid = (x, y, clear, weight) => {
+      const d = Math.hypot(b.cx - x, b.cy - y);
+      if (d < clear) score += (clear - d) * weight;
+    };
+    for (const m of sheet.landmarks) avoid(m.x, m.y, 135, 30);
+    for (const br of sheet.bridges) avoid(br.x, br.y, 115, 25);
+    for (const l of sheet.labels) avoid(l.x, l.y, 125, 25);
+    for (const seg of sheet.roadSegments) avoid(seg.cx, seg.cy, 105, 18);
+    for (const h of sheet.hills) avoid(h.x, h.y, 150, 30);
+    if (sheet.rail.points.length) {
+      for (let t = 0; t <= 20; t++) {
+        const pt = pointAlong(sheet.rail.points, t / 20);
+        avoid(pt.x, pt.y, 105, 22);
+      }
+    }
+    if (sheet.water.points.length) {
+      for (let t = 0; t <= 20; t++) {
+        const pt = pointAlong(sheet.water.points, t / 20);
+        avoid(pt.x, pt.y, 95, 14);
+      }
+    }
+    return { b, score };
+  }).sort((a, z) => a.score - z.score);
+  const pick = scored[0].b;
+  const cx = pick.cx, cy = pick.cy + 4;
+  const kind = sheet.district.kind;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(1.25, 1.25);
+  // Courtyard stage: pale plaza disc so the set-piece reads at a glance.
+  ctx.fillStyle = ink.paper; ctx.globalAlpha = 0.32;
+  ctx.beginPath(); ctx.ellipse(0, 16, 52, 20, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = ink.ink; ctx.fillStyle = ink.ink;
+  ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const accent = ink.accent, gold = ink.gold;
+  const roof = ink.roofs[1];
+  if (kind === 'harbour' || kind === 'canal') {
+    // Ship hull, mast and sail (harbour) or lock gates and barge (canal).
+    ctx.fillStyle = '#6e4a2a';
+    ctx.beginPath(); ctx.moveTo(-42, 12); ctx.lineTo(42, 12); ctx.lineTo(30, 28); ctx.lineTo(-30, 28); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = ink.ink; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(0, 12); ctx.lineTo(0, -38); ctx.stroke();
+    ctx.fillStyle = ink.paper;
+    ctx.beginPath(); ctx.moveTo(2, -36); ctx.quadraticCurveTo(30, -18, 2, -2); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = accent;
+    ctx.beginPath(); ctx.moveTo(0, -38); ctx.lineTo(18, -33); ctx.lineTo(0, -28); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = ink.waterDeep; ctx.lineWidth = 3;
+    for (const dx of [-34, -8, 20]) { ctx.beginPath(); ctx.arc(dx, 33, 8, Math.PI, 0); ctx.stroke(); }
+    if (kind === 'canal') { // lock gate posts either side
+      ctx.fillStyle = ink.ink; ctx.fillRect(-50, -16, 6, 44); ctx.fillRect(44, -16, 6, 44);
+      ctx.strokeStyle = ink.ink; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(-47, -16); ctx.lineTo(-12, 10); ctx.moveTo(47, -16); ctx.lineTo(12, 10); ctx.stroke();
+    }
+  } else if (kind === 'rail' || kind === 'mill') {
+    if (kind === 'rail') { // locomotive at the platform
+      ctx.fillStyle = '#37474f'; ctx.fillRect(-44, -6, 58, 20); ctx.strokeRect(-44, -6, 58, 20);
+      ctx.fillRect(14, -24, 24, 38); ctx.strokeRect(14, -24, 24, 38);
+      ctx.fillStyle = ink.paper; ctx.fillRect(19, -19, 13, 12);
+      ctx.fillStyle = '#263238'; ctx.fillRect(-40, -20, 10, 14);
+      ctx.fillStyle = accent; ctx.beginPath(); ctx.moveTo(-44, 14); ctx.lineTo(-56, 26); ctx.lineTo(-44, 26); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = ink.ink;
+      for (const dx of [-32, -10, 24]) { ctx.beginPath(); ctx.arc(dx, 20, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = gold; ctx.beginPath(); ctx.arc(dx, 20, 3, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = ink.ink; }
+      ctx.strokeStyle = 'rgba(90,84,78,0.7)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-35, -22); ctx.bezierCurveTo(-44, -34, -28, -38, -34, -48); ctx.stroke();
+    } else { // great mill wheel over the leat
+      ctx.strokeStyle = '#6e4a2a'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(0, -4, 30, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 3.4;
+      for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2;
+        ctx.beginPath(); ctx.moveTo(0, -4); ctx.lineTo(Math.cos(a) * 30, -4 + Math.sin(a) * 30); ctx.stroke(); }
+      ctx.fillStyle = gold; ctx.beginPath(); ctx.arc(0, -4, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = roof; ctx.fillRect(30, -30, 26, 56); ctx.strokeRect(30, -30, 26, 56);
+      ctx.fillStyle = ink.paper; ctx.fillRect(37, -20, 12, 14);
+      ctx.strokeStyle = ink.waterDeep; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(-52, 30); ctx.quadraticCurveTo(0, 20, 52, 30); ctx.stroke();
+    }
+  } else if (kind === 'market' || kind === 'theatre') {
+    if (kind === 'market') { // three striped stalls, goods, bunting
+      for (const dx of [-36, 0, 36]) {
+        ctx.fillStyle = '#8a6f45'; ctx.fillRect(dx - 15, 2, 30, 20); ctx.strokeRect(dx - 15, 2, 30, 20);
+        for (let i = 0; i < 4; i++) { ctx.fillStyle = i % 2 ? ink.paper : accent;
+          ctx.beginPath(); ctx.moveTo(dx - 18 + i * 9, -12); ctx.lineTo(dx - 9 + i * 9, -12);
+          ctx.lineTo(dx - 13 + i * 9, 2); ctx.lineTo(dx - 18 + i * 9, 2); ctx.closePath(); ctx.fill(); }
+        ctx.fillStyle = gold;
+        for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(dx - 8 + i * 8, 8, 3.4, 0, Math.PI * 2); ctx.fill(); }
+      }
+      ctx.strokeStyle = ink.ink; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(-52, -26); ctx.quadraticCurveTo(0, -14, 52, -26); ctx.stroke();
+      for (let i = 0; i < 7; i++) { const x = -45 + i * 15, y = -24 + Math.sin(i / 6 * Math.PI) * 6;
+        ctx.fillStyle = [accent, gold, '#4a6e3a'][i % 3];
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 8, y); ctx.lineTo(x + 4, y + 9); ctx.closePath(); ctx.fill(); }
+    } else { // theatre marquee with lit bulbs and masks
+      ctx.fillStyle = '#5d3a6e'; ctx.fillRect(-40, -34, 80, 58); ctx.strokeRect(-40, -34, 80, 58);
+      ctx.fillStyle = ink.paper; ctx.fillRect(-34, -28, 68, 20); ctx.strokeRect(-34, -28, 68, 20);
+      ctx.fillStyle = accent; ctx.font = '700 13px Georgia, serif'; ctx.textAlign = 'center';
+      ctx.fillText('TONIGHT', 0, -14);
+      ctx.fillStyle = gold;
+      for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(-36 + i * 9, -36, 2.6, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(-36 + i * 9, 26, 2.6, 0, Math.PI * 2); ctx.fill(); }
+      drawGlyph(ctx, 'mask', -16, 10, 26, ink.paper);
+      drawGlyph(ctx, 'mask', 16, 10, 26, gold);
+    }
+  } else if (kind === 'fortress' || kind === 'mine') {
+    if (kind === 'fortress') { // crenellated wall, two towers, banner
+      ctx.fillStyle = '#9a8a76'; ctx.fillRect(-48, -8, 96, 34); ctx.strokeRect(-48, -8, 96, 34);
+      for (let i = 0; i < 8; i++) ctx.fillRect(-48 + i * 12, -16, 7, 8);
+      for (const dx of [-48, 34]) { ctx.fillRect(dx, -34, 14, 60); ctx.strokeRect(dx, -34, 14, 60);
+        ctx.fillStyle = roof; ctx.beginPath(); ctx.moveTo(dx - 3, -34); ctx.lineTo(dx + 7, -48); ctx.lineTo(dx + 17, -34); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#9a8a76'; }
+      ctx.fillStyle = ink.ink; ctx.beginPath(); ctx.arc(0, 26, 13, Math.PI, 0); ctx.lineTo(13, 26); ctx.lineTo(-13, 26); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = accent; ctx.fillRect(-2, -40, 4, 24);
+      ctx.beginPath(); ctx.moveTo(2, -40); ctx.lineTo(24, -34); ctx.lineTo(2, -28); ctx.closePath(); ctx.fill();
+    } else { // mine headframe and winding wheel
+      ctx.strokeStyle = '#4a3826'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(-34, 28); ctx.lineTo(-6, -40); ctx.moveTo(34, 28); ctx.lineTo(6, -40);
+      ctx.moveTo(-24, 2); ctx.lineTo(24, 2); ctx.stroke();
+      ctx.strokeStyle = ink.ink; ctx.lineWidth = 3.4;
+      ctx.beginPath(); ctx.arc(0, -40, 13, 0, Math.PI * 2); ctx.stroke();
+      for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2;
+        ctx.beginPath(); ctx.moveTo(0, -40); ctx.lineTo(Math.cos(a) * 13, -40 + Math.sin(a) * 13); ctx.stroke(); }
+      ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, -27); ctx.lineTo(0, 8); ctx.stroke();
+      ctx.fillStyle = '#37474f'; ctx.fillRect(-13, 8, 26, 16); ctx.strokeRect(-13, 8, 26, 16);
+      ctx.fillStyle = gold; ctx.beginPath(); ctx.arc(30, 24, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(42, 26, 4, 0, Math.PI * 2); ctx.fill();
+    }
+  } else if (kind === 'observatory' || kind === 'university') {
+    if (kind === 'observatory') { // dome, telescope, stars
+      ctx.fillStyle = ink.roofs[3]; ctx.fillRect(-30, 2, 60, 26); ctx.strokeRect(-30, 2, 60, 26);
+      ctx.fillStyle = '#5b7d99'; ctx.beginPath(); ctx.arc(0, 2, 30, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = gold; ctx.lineWidth = 6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(6, -14); ctx.lineTo(42, -40); ctx.stroke();
+      ctx.strokeStyle = ink.ink; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(6, -14); ctx.lineTo(46, -44); ctx.stroke();
+      ctx.fillStyle = gold;
+      for (const [sx, sy] of [[-44, -34], [-30, -46], [30, -50], [48, -24], [-50, -14]]) {
+        ctx.beginPath(); ctx.arc(sx, sy, 2.6, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = ink.paper; ctx.fillRect(-8, 12, 16, 16); ctx.strokeRect(-8, 12, 16, 16);
+    } else { // quadrangle hall and spire
+      ctx.fillStyle = ink.roofs[0]; ctx.fillRect(-42, -2, 84, 30); ctx.strokeRect(-42, -2, 84, 30);
+      ctx.fillStyle = roof; ctx.beginPath(); ctx.moveTo(-46, -2); ctx.lineTo(0, -24); ctx.lineTo(46, -2); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = ink.roofs[3]; ctx.fillRect(-9, -24, 18, 30); ctx.strokeRect(-9, -24, 18, 30);
+      ctx.fillStyle = accent; ctx.beginPath(); ctx.moveTo(-12, -24); ctx.lineTo(0, -52); ctx.lineTo(12, -24); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f4c95d';
+      for (const dx of [-32, -18, 12, 26]) ctx.fillRect(dx, 8, 8, 12);
+      ctx.fillStyle = ink.ink; ctx.beginPath(); ctx.arc(0, 28, 8, Math.PI, 0); ctx.lineTo(8, 28); ctx.lineTo(-8, 28); ctx.closePath(); ctx.fill();
+    }
+  } else if (kind === 'garden') { // bandstand in a hedge maze
+    ctx.strokeStyle = '#4e7038'; ctx.lineWidth = 6;
+    ctx.strokeRect(-50, -24, 100, 52); ctx.strokeRect(-36, -12, 72, 32);
+    ctx.fillStyle = ink.paper; ctx.fillRect(-20, -8, 40, 30); ctx.strokeStyle = ink.ink; ctx.lineWidth = 2.4; ctx.strokeRect(-20, -8, 40, 30);
+    ctx.fillStyle = accent; ctx.beginPath(); ctx.moveTo(-26, -8); ctx.lineTo(0, -34); ctx.lineTo(26, -8); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = gold; ctx.beginPath(); ctx.arc(0, -38, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = ink.ink; ctx.lineWidth = 2.4;
+    for (const dx of [-14, 0, 14]) { ctx.beginPath(); ctx.moveTo(dx, -4); ctx.lineTo(dx, 22); ctx.stroke(); }
+    ctx.fillStyle = '#c65d7a';
+    for (const [fx, fy] of [[-44, 22], [44, 22], [-44, -18], [44, -18]]) { ctx.beginPath(); ctx.arc(fx, fy, 4, 0, Math.PI * 2); ctx.fill(); }
+  } else { // archive: towering shelves and the great seal
+    ctx.fillStyle = '#6e4a2a'; ctx.fillRect(-46, -36, 92, 62); ctx.strokeRect(-46, -36, 92, 62);
+    const spines = [accent, gold, '#4a6e3a', '#2e5a6e', '#5d3a6e', ink.paper];
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 10; i++) {
+      ctx.fillStyle = spines[(i + r * 3) % spines.length];
+      ctx.fillRect(-42 + i * 9, -32 + r * 20, 6.5, 16);
+    }
+    ctx.fillStyle = accent; ctx.strokeStyle = '#7a2a1c'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.arc(34, 30, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = ink.paper; ctx.font = '700 14px Georgia, serif'; ctx.textAlign = 'center';
+    ctx.fillText('✦', 34, 35);
+  }
+  ctx.restore();
+  // The district's people, large enough to read as characters.
+  const seed = (sheet.districtIndex * 13 + sheet.sceneIndex * 7) % 10 / 10;
+  drawPerson(ctx, cx - 38, cy + 34, seed, 2.3);
+  drawPerson(ctx, cx + 4, cy + 38, (seed + 0.37) % 1, 2.5);
+  drawPerson(ctx, cx + 42, cy + 34, (seed + 0.71) % 1, 2.3);
 }
 
 // Inhabitants: tiny coated figures with hats, deterministic from block
@@ -613,21 +792,20 @@ function placePlate(cx, cy, w, h, angle, claimed) {
 
 function drawLandmarks(ctx, sheet, alterations) {
   const ink = sheet.district.ink;
-  const claimed = claimedRects(sheet);
-  sheet._plateClaimed = claimed;
+  const claimed = sheet._plateClaimed || claimedRects(sheet);
   for (const m of sheet.landmarks) {
     const alt = alterations?.get(m.id);
     ctx.fillStyle = ink.paper;
     ctx.strokeStyle = ink.ink; ctx.lineWidth = 1.8;
-    ctx.fillStyle='rgba(40,26,12,0.28)'; ctx.beginPath(); ctx.arc(m.x+2,m.y+3,26,0,Math.PI*2); ctx.fill(); ctx.fillStyle=ink.paper; ctx.beginPath(); ctx.arc(m.x, m.y, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='rgba(40,26,12,0.28)'; ctx.beginPath(); ctx.arc(m.x+2,m.y+3,29,0,Math.PI*2); ctx.fill(); ctx.fillStyle=ink.paper; ctx.beginPath(); ctx.arc(m.x, m.y, 29, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = ink.gold; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.arc(m.x, m.y, 21.5, 0, Math.PI * 2); ctx.stroke();
-    drawGlyph(ctx, alt ? alt.data.newGlyph : m.glyph, m.x, m.y, 31, ink.accent);
+    ctx.beginPath(); ctx.arc(m.x, m.y, 24, 0, Math.PI * 2); ctx.stroke();
+    drawGlyph(ctx, alt ? alt.data.newGlyph : m.glyph, m.x, m.y, 36, ink.accent);
     ctx.textAlign = 'center';
     ctx.font = '700 11.5px Georgia, serif';
     if (ctx.measureText(m.name.toUpperCase()).width > 88) ctx.font = '700 9.5px Georgia, serif';
     const tw = Math.min(96, ctx.measureText(m.name.toUpperCase()).width);
-    const plate = placePlate(m.x, m.y + 38, tw + 8, 16, 0, claimed);
+    const plate = placePlate(m.x, m.y + 42, tw + 8, 16, 0, claimed);
     ctx.fillStyle = ink.paper; ctx.globalAlpha = 1;
     ctx.fillRect(plate.x - tw / 2 - 4, plate.y - 8, tw + 8, 16);
     ctx.globalAlpha = 1; ctx.strokeStyle = ink.roadCase; ctx.lineWidth = 0.8;
@@ -640,9 +818,10 @@ function drawLandmarks(ctx, sheet, alterations) {
 function drawLabels(ctx, sheet, alterations) {
   const ink = sheet.district.ink;
   ctx.fillStyle = ink.ink;
-  ctx.font = 'italic 700 17px Georgia, serif';
+  ctx.font = 'italic 700 18.5px Georgia, serif';
   ctx.textAlign = 'center';
-  const claimed = sheet._plateClaimed || claimedRects(sheet);
+  const claimed = claimedRects(sheet);
+  sheet._plateClaimed = claimed;
   for (const l of sheet.labels) {
     const alt = alterations?.get(l.id);
     const text = alt ? alt.data.newText : l.text;

@@ -21,7 +21,7 @@ const els = {
   message: $('message'), evidence: $('evidence'),
   canvasA: $('canvas-a'), canvasB: $('canvas-b'),
   overlayA: $('overlay-a'), overlayB: $('overlay-b'),
-  loupe: $('loupe'), strip: $('district-strip'),
+  loupe: $('loupe'), districtNavLabel: $('district-nav-label'),
   modeSelect: $('mode-select'), gambitSelect: $('gambit-select'),
   forgerFill: $('forger-fill'), forgerStamps: $('forger-stamps'),
   progressLabel: $('progress-label'), progressFill: $('progress-fill'), streakLabel: $('streak-label'),
@@ -88,7 +88,7 @@ function startSheet(district, scene) {
   els.evidence.innerHTML = '';
   ledger.district = district; ledger.scene = scene;
   saveLedger(ledger);
-  updateStrip();
+  updateDistrictNav();
   updateSheetLine();
   setMessage(state.gambit
     ? `Sealed: ${state.gambit.name} — ${state.gambit.wager.toLowerCase()}. Reward ${state.gambit.reward}, penalty ${state.gambit.penalty}.`
@@ -107,26 +107,11 @@ function updateSheetLine() {
   els.sheetLine.title = sceneName(state.district, state.scene);
 }
 
-function updateStrip() {
-  els.strip.innerHTML = '';
-  DISTRICTS.forEach((district, d) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.textContent = String(d + 1);
-    btn.title = `${district.name} — ${district.epithet}`;
-    btn.className = d === state.district ? 'current' : '';
-    const certifiedHere = Object.keys(ledger.certified).filter(k => k.startsWith(`${d}-`)).length;
-    if (certifiedHere > 0) {
-      const dot = document.createElement('span');
-      dot.className = 'done-dot';
-      dot.title = `${certifiedHere}/16 certified`;
-      btn.appendChild(dot);
-    }
-    btn.addEventListener('click', () => startSheet(d, state.scene));
-    els.strip.appendChild(btn);
-  });
-  const current = els.strip.children[state.district];
-  if (current) current.scrollIntoView({ block: 'nearest', inline: 'center' });
+function updateDistrictNav() {
+  const certifiedHere = Object.keys(ledger.certified).filter(k => k.startsWith(`${state.district}-`)).length;
+  els.districtNavLabel.textContent =
+    `District ${state.district + 1}/48${certifiedHere ? ` · ${certifiedHere}/16 sealed` : ''}`;
+  els.districtNavLabel.title = `${DISTRICTS[state.district].name} — ${DISTRICTS[state.district].epithet}. Full atlas: A.`;
 }
 
 function setMessage(text) { els.message.textContent = text; }
@@ -154,7 +139,7 @@ function updateHud() {
 function addEvidence(diff) {
   const kind = DIFFERENCE_KINDS.find(k => k.id === diff.kind);
   const li = document.createElement('li');
-  li.innerHTML = `<b>✓ ${kind.name}</b> · ${gridRef(diff.x, diff.y)}`;
+  li.innerHTML = `<b>${state.found.size}. ${kind.name}</b> · ${gridRef(diff.x, diff.y)}`;
   li.title = kind.tell;
   els.evidence.appendChild(li);
   els.evidence.scrollLeft = els.evidence.scrollWidth;
@@ -324,7 +309,7 @@ function endSheet(won, reason) {
   setMessage(reason);
   updateHud();
   drawOverlays();
-  updateStrip();
+  updateDistrictNav();
 }
 
 // --- Overlays: gold rings, wrong stamps, hint sector, crosshair, night ---
@@ -388,10 +373,17 @@ function drawOverlays() {
         ctx.fillText(`+${fx.points}`, diff.x, diff.y - 38 - fxAge * 26);
         ctx.globalAlpha = alpha;
       }
-      ctx.fillStyle = '#a63d2a'; ctx.strokeStyle = '#f7edd6'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(diff.x + 24, diff.y - 24, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#f7edd6'; ctx.font = '700 12px Georgia, serif'; ctx.textAlign = 'center';
-      ctx.fillText('✓', diff.x + 24, diff.y - 20);
+      // Numbered wax badge, tied to the evidence log order; flipped to
+      // whichever side keeps it inside the sheet and off the legend.
+      const order = [...state.found].indexOf(diff.id) + 1;
+      const bx = diff.x > PANEL - 90 ? diff.x - 27 : diff.x + 27;
+      const by = diff.y > PANEL - 110 ? diff.y - 30 : diff.y - 27;
+      ctx.strokeStyle = '#a63d2a'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(diff.x, diff.y); ctx.lineTo(bx, by); ctx.stroke();
+      ctx.fillStyle = '#a63d2a'; ctx.strokeStyle = '#f7edd6'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(bx, by, 13.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f7edd6'; ctx.font = '700 13px Georgia, serif'; ctx.textAlign = 'center';
+      ctx.fillText(String(order), bx, by + 4.5);
       ctx.globalAlpha = 1;
     }
     // Wrong stamps fade like wet ink drying.
@@ -628,6 +620,10 @@ els.gambitSelect.addEventListener('change', () => {
   ledger.gambitId = state.gambit ? state.gambit.id : null; saveLedger(ledger);
   startSheet(state.district, state.scene);
 });
+$('btn-district-prev').addEventListener('click', () =>
+  startSheet((state.district + DISTRICTS.length - 1) % DISTRICTS.length, state.scene));
+$('btn-district-next').addEventListener('click', () =>
+  startSheet((state.district + 1) % DISTRICTS.length, state.scene));
 $('btn-hint').addEventListener('click', useHint);
 $('btn-loupe').addEventListener('click', toggleLoupe);
 $('btn-restart').addEventListener('click', () => startSheet(state.district, state.scene));

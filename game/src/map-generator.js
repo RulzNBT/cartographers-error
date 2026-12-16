@@ -37,7 +37,7 @@ export function generateSheet(districtIndex, sceneIndex) {
     const terraceRow = (horizontal, fixed, from, to, depth) => {
       let cursor = from;
       while (cursor < to - 9) {
-        const len = Math.min(rng.range(19, 30), to - cursor);
+        const len = Math.min(rng.range(27, 42), to - cursor);
         if (rng.chance(fill)) {
           buildings.push(horizontal
             ? { x: cursor, y: fixed, w: len - 1.5, h: depth, tone: rng.next() }
@@ -47,25 +47,25 @@ export function generateSheet(districtIndex, sceneIndex) {
       }
     };
     if (zone === 'park') {
-      buildings.push({ x: x + 6, y: y + 6, w: 16, h: 11, tone: rng.next() });
-      buildings.push({ x: x + w - 22, y: y + h - 17, w: 16, h: 11, tone: rng.next() });
+      buildings.push({ x: x + 6, y: y + 6, w: 24, h: 16, tone: rng.next() });
+      buildings.push({ x: x + w - 30, y: y + h - 22, w: 24, h: 16, tone: rng.next() });
     } else {
-      terraceRow(true, y + 4, x + 4, x + w - 4, rng.range(15, 18));
-      terraceRow(true, y + h - 4 - 17, x + 4, x + w - 4, rng.range(15, 18));
-      terraceRow(false, x + 4, y + 20, y + h - 20, rng.range(15, 18));
-      terraceRow(false, x + w - 4 - 17, y + 20, y + h - 20, rng.range(15, 18));
+      terraceRow(true, y + 4, x + 4, x + w - 4, rng.range(20, 24));
+      terraceRow(true, y + h - 4 - 22, x + 4, x + w - 4, rng.range(20, 24));
+      terraceRow(false, x + 4, y + 27, y + h - 27, rng.range(20, 24));
+      terraceRow(false, x + w - 4 - 22, y + 27, y + h - 27, rng.range(20, 24));
       // A larger hall in the courtyard of civic/works/shops blocks.
       if (zone === 'civic' || zone === 'works' || zone === 'shops') {
-        buildings.push({ x: x + w / 2 - rng.range(13, 18), y: y + h / 2 - rng.range(8, 11),
-          w: rng.range(26, 36), h: rng.range(16, 22), tone: rng.next(), hall: true });
+        buildings.push({ x: x + w / 2 - rng.range(17, 23), y: y + h / 2 - rng.range(11, 15),
+          w: rng.range(34, 46), h: rng.range(22, 30), tone: rng.next(), hall: true });
       } else if (rng.chance(0.6)) { // mews cottages behind the frontage
-        for (let i = 0; i < 3; i++) buildings.push({
+        for (let i = 0; i < 2; i++) buildings.push({
           x: x + rng.range(20, Math.max(21, w - 34)), y: y + rng.range(20, Math.max(21, h - 32)),
-          w: rng.range(10, 15), h: rng.range(8, 12), tone: rng.next() });
+          w: rng.range(16, 22), h: rng.range(13, 18), tone: rng.next() });
       }
     }
     const trees = [];
-    if (zone === 'park') for (let i = 0; i < 8; i++) trees.push({ x: x + rng.range(8, w - 8), y: y + rng.range(8, h - 8), r: rng.range(6, 9) });
+    if (zone === 'park') for (let i = 0; i < 5; i++) trees.push({ x: x + rng.range(10, w - 10), y: y + rng.range(10, h - 10), r: rng.range(9, 13) });
 
     blocks.push({ id: `block-${r}-${c}`, x, y, w, h, zone, tone: rng.int(0, 5), buildings, trees,
       cx: x + w / 2, cy: y + h / 2 });
@@ -147,6 +147,19 @@ export function generateSheet(districtIndex, sceneIndex) {
   for (let i = 0; i < 4; i++) {
     labels.push({ id: `label-${6 + i}`, text: `${streetNames[6 + i]} Lane`,
       x: rng.range(MAP.x0 + 100, MAP.x1 - 100), y: hy[1 + i] - 7, angle: 0 });
+  }
+
+  // No two street labels share an anchor: a swapped label must never hide
+  // under its neighbour's plate.
+  for (let i = 0; i < labels.length; i++) {
+    for (let guard = 0; guard < 24; guard++) {
+      const clash = labels.slice(0, i).some(o =>
+        Math.hypot(labels[i].x - o.x, labels[i].y - o.y) < 78);
+      if (!clash) break;
+      labels[i].y += 34;
+      if (labels[i].y > MAP.y1 - 40) { labels[i].y = MAP.y0 + 60 + (i * 37) % 120; labels[i].x += 46; }
+      if (labels[i].x > MAP.x1 - 90) labels[i].x = MAP.x0 + 90 + (i * 53) % 140;
+    }
   }
 
   // Legend: eight symbol entries along the bottom strip.
