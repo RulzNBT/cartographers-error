@@ -360,13 +360,13 @@ function drawOverlays() {
       const fx = state.foundFx.get(diff.id);
       const fxAge = fx ? state.elapsed - fx.at : 99;
       const pop = fxAge < 0.45 ? 1 + (1 - fxAge / 0.45) ** 2 * 0.55 : 1;
-      ctx.globalAlpha = alpha * 0.22; ctx.fillStyle = '#f3d98b';
-      ctx.beginPath(); ctx.arc(diff.x, diff.y, 30 * pop, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = alpha * 0.3; ctx.fillStyle = '#fff6d8';
+      ctx.beginPath(); ctx.arc(diff.x, diff.y, 34 * pop, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = alpha;
-      ctx.strokeStyle = '#c9930a'; ctx.lineWidth = 5.5;
-      ctx.beginPath(); ctx.arc(diff.x, diff.y, 30 * pop, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#c9930a'; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.arc(diff.x, diff.y, 34 * pop, 0, Math.PI * 2); ctx.stroke();
       ctx.strokeStyle = '#7a5c00'; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.arc(diff.x, diff.y, 35 * pop, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(diff.x, diff.y, 39 * pop, 0, Math.PI * 2); ctx.stroke();
       if (fx && fxAge < 1.1) {
         ctx.globalAlpha = alpha * (1 - fxAge / 1.1);
         ctx.fillStyle = '#7a5c00'; ctx.font = '700 17px Georgia, serif'; ctx.textAlign = 'center';
@@ -374,9 +374,9 @@ function drawOverlays() {
         ctx.globalAlpha = alpha;
       }
       ctx.fillStyle = '#a63d2a';
-      ctx.beginPath(); ctx.arc(diff.x + 24, diff.y - 24, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(diff.x + 27, diff.y - 27, 10, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#f7edd6'; ctx.font = '700 10px Georgia, serif'; ctx.textAlign = 'center';
-      ctx.fillText('✓', diff.x + 24, diff.y - 20.5);
+      ctx.fillText('✓', diff.x + 27, diff.y - 23);
       ctx.globalAlpha = 1;
     }
     // Wrong stamps fade like wet ink drying.

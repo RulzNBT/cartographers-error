@@ -37,7 +37,7 @@ export function generateSheet(districtIndex, sceneIndex) {
     const terraceRow = (horizontal, fixed, from, to, depth) => {
       let cursor = from;
       while (cursor < to - 9) {
-        const len = Math.min(rng.range(11, 18), to - cursor);
+        const len = Math.min(rng.range(19, 30), to - cursor);
         if (rng.chance(fill)) {
           buildings.push(horizontal
             ? { x: cursor, y: fixed, w: len - 1.5, h: depth, tone: rng.next() }
@@ -50,10 +50,10 @@ export function generateSheet(districtIndex, sceneIndex) {
       buildings.push({ x: x + 6, y: y + 6, w: 16, h: 11, tone: rng.next() });
       buildings.push({ x: x + w - 22, y: y + h - 17, w: 16, h: 11, tone: rng.next() });
     } else {
-      terraceRow(true, y + 4, x + 4, x + w - 4, rng.range(10, 13));
-      terraceRow(true, y + h - 4 - 12, x + 4, x + w - 4, rng.range(10, 13));
-      terraceRow(false, x + 4, y + 20, y + h - 20, rng.range(10, 13));
-      terraceRow(false, x + w - 4 - 12, y + 20, y + h - 20, rng.range(10, 13));
+      terraceRow(true, y + 4, x + 4, x + w - 4, rng.range(15, 18));
+      terraceRow(true, y + h - 4 - 17, x + 4, x + w - 4, rng.range(15, 18));
+      terraceRow(false, x + 4, y + 20, y + h - 20, rng.range(15, 18));
+      terraceRow(false, x + w - 4 - 17, y + 20, y + h - 20, rng.range(15, 18));
       // A larger hall in the courtyard of civic/works/shops blocks.
       if (zone === 'civic' || zone === 'works' || zone === 'shops') {
         buildings.push({ x: x + w / 2 - rng.range(13, 18), y: y + h / 2 - rng.range(8, 11),
@@ -65,7 +65,7 @@ export function generateSheet(districtIndex, sceneIndex) {
       }
     }
     const trees = [];
-    if (zone === 'park') for (let i = 0; i < 16; i++) trees.push({ x: x + rng.range(6, w - 6), y: y + rng.range(6, h - 6), r: rng.range(3.5, 6.5) });
+    if (zone === 'park') for (let i = 0; i < 8; i++) trees.push({ x: x + rng.range(8, w - 8), y: y + rng.range(8, h - 8), r: rng.range(6, 9) });
 
     blocks.push({ id: `block-${r}-${c}`, x, y, w, h, zone, tone: rng.int(0, 5), buildings, trees,
       cx: x + w / 2, cy: y + h / 2 });
@@ -172,7 +172,7 @@ export function generateSheet(districtIndex, sceneIndex) {
 
   // Decorative glyphs of the district's trade, scattered on blocks.
   const decorations = [];
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 8; i++) {
     const b = rng.pick(blocks);
     decorations.push({ glyph: district.glyph, x: b.x + rng.range(8, Math.max(9, b.w - 8)),
       y: b.y + rng.range(8, Math.max(9, b.h - 8)), s: rng.range(0.7, 1.1) });

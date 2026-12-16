@@ -15,7 +15,7 @@ export function renderSheet(ctx, sheet, alterations, panelLabel) {
   ctx.strokeStyle = ink.paperEdge;
   ctx.lineWidth = 1;
   ctx.globalAlpha = 0.35;
-  for (let x = -PANEL; x < PANEL; x += 26) {
+  for (let x = -PANEL; x < PANEL; x += 44) {
     ctx.beginPath(); ctx.moveTo(x, PANEL); ctx.lineTo(x + PANEL, 0); ctx.stroke();
   }
   ctx.globalAlpha = 1;
@@ -29,9 +29,9 @@ export function renderSheet(ctx, sheet, alterations, panelLabel) {
   drawWater(ctx, sheet);
   drawBridges(ctx, sheet, alterations);
   drawRail(ctx, sheet, alterations);
-  drawContours(ctx, sheet, alterations);
   drawLandmarks(ctx, sheet, alterations);
   drawLabels(ctx, sheet, alterations);
+  drawContours(ctx, sheet, alterations);
   drawDistrictWatermark(ctx, sheet);
   drawLegend(ctx, sheet, alterations);
   drawFrameAndCartouche(ctx, sheet, panelLabel);
@@ -69,7 +69,7 @@ function drawBlocks(ctx, sheet, alterations) {
       const seed = Math.abs(Math.sin(bd.x * 12.9898 + bd.y * 78.233) * 43758.5453) % 1;
       ctx.fillStyle = ink.ink; ctx.globalAlpha = 0.16;
       ctx.fillRect(bd.x + 2.5, bd.y + 3, w, h);
-      ctx.globalAlpha = 0.88;
+      ctx.globalAlpha = 1;
       ctx.fillStyle = ink.roofs[Math.floor(bd.tone * ink.roofs.length) % ink.roofs.length];
       ctx.fillRect(bd.x, bd.y, w, h);
       if (bd.hall && seed > 0.4) ctx.fillRect(bd.x + w * 0.62, bd.y + h * 0.55, w * 0.5, h * 0.6); // annex wing
@@ -87,7 +87,7 @@ function drawBlocks(ctx, sheet, alterations) {
     }
     ctx.globalAlpha = 1;
     // Back alleys quartering the block.
-    ctx.strokeStyle = ink.paper; ctx.globalAlpha = 0.5; ctx.lineWidth = 3;
+    ctx.strokeStyle = ink.paper; ctx.globalAlpha = 0.28; ctx.lineWidth = 5;
     ctx.beginPath();
     ctx.moveTo(b.x + b.w / 2, b.y + 3); ctx.lineTo(b.x + b.w / 2, b.y + b.h - 3);
     ctx.moveTo(b.x + 3, b.y + b.h / 2); ctx.lineTo(b.x + b.w - 3, b.y + b.h / 2);
@@ -116,8 +116,8 @@ function drawBlocks(ctx, sheet, alterations) {
   // Trade glyphs of the district, stamped small on the blocks.
   ctx.fillStyle = ink.ink;
   for (const d of sheet.decorations) {
-    ctx.globalAlpha = 0.5;
-    drawGlyph(ctx, d.glyph, d.x, d.y, 7 * d.s, ink.ink);
+    ctx.globalAlpha = 0.32;
+    drawGlyph(ctx, d.glyph, d.x, d.y, 10 * d.s, ink.ink);
   }
   ctx.globalAlpha = 1;
 }
@@ -218,16 +218,16 @@ function drawContours(ctx, sheet, alterations) {
       const cx = hill.x;
       const cy = hill.y;
       const r = Math.max(7, hill.r0 + ring * 13 + (alt ? alt.data.dr : 0));
-      ctx.lineWidth = ring === 0 ? 3.4 : 2.9;
-      ctx.globalAlpha = 0.8;
+      ctx.lineWidth = ring === 0 ? 3.6 : 3.2;
+      ctx.globalAlpha = 0.88;
       ctx.beginPath();
       ctx.ellipse(cx, cy, r, r * hill.squash, hill.rot, 0, Math.PI * 2);
       ctx.stroke();
       // Hachures on the outermost ring, the surveyor's signature.
       if (ring === hill.rings - 1) {
         ctx.globalAlpha = 0.5;
-        for (let i = 0; i < 14; i++) {
-          const a = (i / 14) * Math.PI * 2 + hill.rot;
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2 + hill.rot;
           const x1 = cx + Math.cos(a) * r, y1 = cy + Math.sin(a) * r * hill.squash;
           ctx.beginPath(); ctx.moveTo(x1, y1);
           ctx.lineTo(x1 + Math.cos(a) * 5, y1 + Math.sin(a) * 5); ctx.stroke();
@@ -279,12 +279,12 @@ function drawBoulevard(ctx, sheet) {
   ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
   ctx.setLineDash([]); ctx.globalAlpha = 1;
   // Plane trees down both kerbs.
-  for (let i = 0; i <= 22; i++) {
-    const t = i / 22, x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t;
+  for (let i = 0; i <= 12; i++) {
+    const t = i / 12, x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t;
     const nx = Math.cos(a + Math.PI / 2) * 13, ny = Math.sin(a + Math.PI / 2) * 13;
     for (const sgn of [-1, 1]) {
       ctx.fillStyle = '#4e7038';
-      ctx.beginPath(); ctx.arc(x + nx * sgn, y + ny * sgn, 5.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + nx * sgn, y + ny * sgn, 7, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#7ba45c';
       ctx.beginPath(); ctx.arc(x + nx * sgn - 1.6, y + ny * sgn - 1.8, 3, 0, Math.PI * 2); ctx.fill();
     }
@@ -398,14 +398,14 @@ function drawWater(ctx, sheet) {
   ctx.strokeStyle = ink.water; ctx.lineWidth = w.width; trace(); ctx.stroke();
   // Current marks along the flow.
   ctx.strokeStyle = '#ffffff'; ctx.globalAlpha = 0.5; ctx.lineWidth = 1.4;
-  for (let i = 0; i < 26; i++) {
-    const p = pointAlong(w.points, (i + 0.5) / 26);
+  for (let i = 0; i < 14; i++) {
+    const p = pointAlong(w.points, (i + 0.5) / 14);
     const dx = Math.cos(p.angle) * 9, dy = Math.sin(p.angle) * 9;
     ctx.beginPath(); ctx.moveTo(p.x - dx, p.y - dy); ctx.lineTo(p.x + dx, p.y + dy); ctx.stroke();
   }
   ctx.globalAlpha = 0.55; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.3;
-  for (let i = 0; i < 40; i++) { // wavelets off the centreline
-    const p = pointAlong(w.points, (i + 0.5) / 40);
+  for (let i = 0; i < 18; i++) { // wavelets off the centreline
+    const p = pointAlong(w.points, (i + 0.5) / 18);
     const nx = Math.cos(p.angle + Math.PI / 2), ny = Math.sin(p.angle + Math.PI / 2);
     const off = ((i * 37) % 13) - 6;
     ctx.beginPath(); ctx.arc(p.x + nx * off, p.y + ny * off, 4.5, p.angle, p.angle + Math.PI); ctx.stroke();
@@ -464,27 +464,27 @@ function drawLandmarks(ctx, sheet, alterations) {
     const alt = alterations?.get(m.id);
     ctx.fillStyle = ink.paper;
     ctx.strokeStyle = ink.ink; ctx.lineWidth = 1.8;
-    ctx.fillStyle='rgba(40,26,12,0.28)'; ctx.beginPath(); ctx.arc(m.x+2,m.y+3,19,0,Math.PI*2); ctx.fill(); ctx.fillStyle=ink.paper; ctx.beginPath(); ctx.arc(m.x, m.y, 19, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='rgba(40,26,12,0.28)'; ctx.beginPath(); ctx.arc(m.x+2,m.y+3,24,0,Math.PI*2); ctx.fill(); ctx.fillStyle=ink.paper; ctx.beginPath(); ctx.arc(m.x, m.y, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = ink.gold; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.arc(m.x, m.y, 15.5, 0, Math.PI * 2); ctx.stroke();
-    drawGlyph(ctx, alt ? alt.data.newGlyph : m.glyph, m.x, m.y, 20, ink.accent);
+    ctx.beginPath(); ctx.arc(m.x, m.y, 20, 0, Math.PI * 2); ctx.stroke();
+    drawGlyph(ctx, alt ? alt.data.newGlyph : m.glyph, m.x, m.y, 27, ink.accent);
     ctx.textAlign = 'center';
-    ctx.font = '700 10px Georgia, serif';
-    if (ctx.measureText(m.name.toUpperCase()).width > 74) ctx.font = '700 8.5px Georgia, serif';
-    const tw = Math.min(80, ctx.measureText(m.name.toUpperCase()).width);
-    ctx.fillStyle = ink.paper; ctx.globalAlpha = 0.88;
-    ctx.fillRect(m.x - tw / 2 - 4, m.y + 21, tw + 8, 13);
+    ctx.font = '700 11.5px Georgia, serif';
+    if (ctx.measureText(m.name.toUpperCase()).width > 88) ctx.font = '700 9.5px Georgia, serif';
+    const tw = Math.min(96, ctx.measureText(m.name.toUpperCase()).width);
+    ctx.fillStyle = ink.paper; ctx.globalAlpha = 1;
+    ctx.fillRect(m.x - tw / 2 - 4, m.y + 26, tw + 8, 15);
     ctx.globalAlpha = 1; ctx.strokeStyle = ink.roadCase; ctx.lineWidth = 0.8;
-    ctx.strokeRect(m.x - tw / 2 - 4, m.y + 21, tw + 8, 13);
+    ctx.strokeRect(m.x - tw / 2 - 4, m.y + 26, tw + 8, 15);
     ctx.fillStyle = ink.ink;
-    ctx.fillText(m.name.toUpperCase(), m.x, m.y + 31);
+    ctx.fillText(m.name.toUpperCase(), m.x, m.y + 37);
   }
 }
 
 function drawLabels(ctx, sheet, alterations) {
   const ink = sheet.district.ink;
   ctx.fillStyle = ink.ink;
-  ctx.font = 'italic 700 15px Georgia, serif';
+  ctx.font = 'italic 700 17px Georgia, serif';
   ctx.textAlign = 'center';
   for (const l of sheet.labels) {
     const alt = alterations?.get(l.id);
@@ -556,7 +556,7 @@ function drawLegend(ctx, sheet, alterations) {
   ctx.strokeStyle = ink.ink; ctx.lineWidth = 1.4;
   ctx.strokeRect(LEGEND.x0, LEGEND.y0, LEGEND.x1 - LEGEND.x0, LEGEND.y1 - LEGEND.y0);
   ctx.fillStyle = ink.ink;
-  ctx.font = '600 10.5px Georgia, serif'; ctx.textAlign = 'left';
+  ctx.font = '700 12px Georgia, serif'; ctx.textAlign = 'left';
   for (const entry of sheet.legend) {
     const alt = alterations?.get(entry.id);
     drawLegendSymbol(ctx, alt ? alt.data.newSymbol : entry.symbol, entry.x + 12, entry.y, ink);
