@@ -1,0 +1,534 @@
+// render-map.js — draws one survey sheet onto a canvas. The same function
+// draws the Imperial Survey (no alterations) and the Suspect Copy (the
+// forger's alterations applied), so the two panels differ by exactly the
+// forged elements and nothing else. Pure drawing: no state, no randomness.
+
+import { PANEL, MAP, LEGEND, pointAlong } from './map-generator.js';
+
+export function renderSheet(ctx, sheet, alterations, panelLabel) {
+  const ink = sheet.district.ink;
+  ctx.save();
+  ctx.clearRect(0, 0, PANEL, PANEL);
+  ctx.fillStyle = ink.paper;
+  ctx.fillRect(0, 0, PANEL, PANEL);
+  // Paper grain: fixed hatch so both panels share it identically.
+  ctx.strokeStyle = ink.paperEdge;
+  ctx.lineWidth = 1;
+  ctx.globalAlpha = 0.35;
+  for (let x = -PANEL; x < PANEL; x += 26) {
+    ctx.beginPath(); ctx.moveTo(x, PANEL); ctx.lineTo(x + PANEL, 0); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+
+  drawBlocks(ctx, sheet, alterations);
+  drawContours(ctx, sheet, alterations);
+  drawRoads(ctx, sheet, alterations);
+  drawRail(ctx, sheet, alterations);
+  drawWater(ctx, sheet);
+  drawBridges(ctx, sheet, alterations);
+  drawLandmarks(ctx, sheet, alterations);
+  drawLabels(ctx, sheet, alterations);
+  drawDistrictWatermark(ctx, sheet);
+  drawLegend(ctx, sheet, alterations);
+  drawFrameAndCartouche(ctx, sheet, panelLabel);
+  ctx.restore();
+}
+
+function drawBlocks(ctx, sheet, alterations) {
+  const ink = sheet.district.ink;
+  for (const b of sheet.blocks) {
+    const alt = alterations?.get(b.id);
+    ctx.fillStyle = alt ? alt.data.newFill : b.zone === 'park' ? ink.park : ink.zones[b.tone];
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.strokeStyle = ink.roadCase;
+    ctx.globalAlpha = 0.45; ctx.lineWidth = 1;
+    ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
+    ctx.globalAlpha = 1;
+    // Building footprints, shaded by their surveyed tone.
+    for (const bd of b.buildings) {
+      ctx.fillStyle = bd.tone > 0.66 ? ink.accent : bd.tone > 0.33 ? ink.roadCase : ink.ink;
+      ctx.globalAlpha = 0.34 + bd.tone * 0.34;
+      ctx.fillRect(bd.x, bd.y, bd.w + 3, bd.h + 2);
+      ctx.globalAlpha = 0.5;
+      ctx.strokeStyle = ink.ink; ctx.lineWidth = 0.7;
+      ctx.strokeRect(bd.x + 0.5, bd.y + 0.5, bd.w + 2, bd.h + 1);
+    }
+    ctx.globalAlpha = 1;
+    drawZoneMarks(ctx, b, ink);
+    for (const t of b.trees) {
+      ctx.fillStyle = '#5d7d43';
+      ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#74975a';
+      ctx.beginPath(); ctx.arc(t.x - t.r * 0.3, t.y - t.r * 0.3, t.r * 0.55, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  // Trade glyphs of the district, stamped small on the blocks.
+  ctx.fillStyle = ink.ink;
+  for (const d of sheet.decorations) {
+    ctx.globalAlpha = 0.5;
+    drawGlyph(ctx, d.glyph, d.x, d.y, 7 * d.s, ink.ink);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawZoneMarks(ctx, b, ink) {
+  ctx.save();
+  ctx.strokeStyle = ink.ink; ctx.fillStyle = ink.ink; ctx.lineWidth = 1.3;
+  ctx.globalAlpha = 0.55;
+  if (b.zone === 'shops') { // striped awnings along the top edge
+    for (let x = b.x + 4; x < b.x + b.w - 8; x += 11) {
+      ctx.beginPath(); ctx.moveTo(x, b.y + 3); ctx.lineTo(x + 6, b.y + 9); ctx.lineTo(x + 11, b.y + 3); ctx.stroke();
+    }
+  } else if (b.zone === 'works') { // chimneys
+    for (let i = 0; i < 3; i++) {
+      const x = b.x + 10 + i * (b.w / 3.4);
+      ctx.fillRect(x, b.y + 5, 5, 15);
+      ctx.beginPath(); ctx.arc(x + 2.5, b.y + 2, 3.4, 0, Math.PI * 2); ctx.stroke();
+    }
+  } else if (b.zone === 'civic') { // pediment and columns
+    ctx.beginPath();
+    ctx.moveTo(b.cx - 20, b.y + 13); ctx.lineTo(b.cx, b.y + 4); ctx.lineTo(b.cx + 20, b.y + 13);
+    ctx.closePath(); ctx.stroke();
+    for (let i = -2; i <= 2; i++) {
+      ctx.beginPath(); ctx.moveTo(b.cx + i * 8, b.y + 15); ctx.lineTo(b.cx + i * 8, b.y + 26); ctx.stroke();
+    }
+  } else if (b.zone === 'yard') { // stacked crates
+    for (let i = 0; i < 5; i++) {
+      ctx.strokeRect(b.x + 7 + (i % 3) * 13, b.y + b.h - 20 + Math.floor(i / 3) * 11, 10, 9);
+    }
+  }
+  ctx.restore();
+}
+
+function drawContours(ctx, sheet, alterations) {
+  const ink = sheet.district.ink;
+  ctx.strokeStyle = ink.contour;
+  for (const hill of sheet.hills) {
+    for (let ring = 0; ring < hill.rings; ring++) {
+      const alt = alterations?.get(`${hill.id}-ring-${ring}`);
+      const cx = hill.x + (alt ? alt.data.dx : 0);
+      const cy = hill.y + (alt ? alt.data.dy : 0);
+      const r = hill.r0 + ring * 15;
+      ctx.lineWidth = ring === 0 ? 1.6 : 1;
+      ctx.globalAlpha = 0.75;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, r, r * hill.squash, hill.rot, 0, Math.PI * 2);
+      ctx.stroke();
+      // Hachures on the outermost ring, the surveyor's signature.
+      if (ring === hill.rings - 1) {
+        ctx.globalAlpha = 0.5;
+        for (let i = 0; i < 14; i++) {
+          const a = (i / 14) * Math.PI * 2 + hill.rot;
+          const x1 = cx + Math.cos(a) * r, y1 = cy + Math.sin(a) * r * hill.squash;
+          ctx.beginPath(); ctx.moveTo(x1, y1);
+          ctx.lineTo(x1 + Math.cos(a) * 5, y1 + Math.sin(a) * 5); ctx.stroke();
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = ink.contour;
+    ctx.beginPath(); ctx.arc(hill.x, hill.y, 2.4, 0, Math.PI * 2); ctx.fill();
+    ctx.font = 'italic 10px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${118 + sheet.hills.indexOf(hill) * 37} ft`, hill.x, hill.y - 6);
+  }
+}
+
+function roadPath(ctx, seg, jog) {
+  ctx.beginPath();
+  if (!jog) { ctx.moveTo(seg.x1, seg.y1); ctx.lineTo(seg.x2, seg.y2); return; }
+  const mx = (seg.x1 + seg.x2) / 2, my = (seg.y1 + seg.y2) / 2;
+  if (seg.vertical) {
+    ctx.moveTo(seg.x1, seg.y1);
+    ctx.lineTo(seg.x1, my - 26); ctx.lineTo(seg.x1 + jog, my - 8);
+    ctx.lineTo(seg.x1 + jog, my + 8); ctx.lineTo(seg.x1, my + 26);
+    ctx.lineTo(seg.x2, seg.y2);
+  } else {
+    ctx.moveTo(seg.x1, seg.y1);
+    ctx.lineTo(mx - 26, seg.y1); ctx.lineTo(mx - 8, seg.y1 + jog);
+    ctx.lineTo(mx + 8, seg.y1 + jog); ctx.lineTo(mx + 26, seg.y1);
+    ctx.lineTo(seg.x2, seg.y2);
+  }
+}
+
+function drawRoads(ctx, sheet, alterations) {
+  const ink = sheet.district.ink;
+  const segs = [];
+  for (let c = 0; c < sheet.vx.length; c++) for (let r = 0; r < sheet.hy.length - 1; r++) {
+    segs.push({ id: `road-v-${c}-${r}`, x1: sheet.vx[c], y1: sheet.hy[r], x2: sheet.vx[c], y2: sheet.hy[r + 1], vertical: true });
+  }
+  for (let r = 0; r < sheet.hy.length; r++) for (let c = 0; c < sheet.vx.length - 1; c++) {
+    segs.push({ id: `road-h-${r}-${c}`, x1: sheet.vx[c], y1: sheet.hy[r], x2: sheet.vx[c + 1], y2: sheet.hy[r], vertical: false });
+  }
+  for (const pass of [0, 1]) {
+    ctx.strokeStyle = pass === 0 ? ink.roadCase : ink.road;
+    ctx.lineWidth = pass === 0 ? 13 : 9;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const seg of segs) {
+      const alt = alterations?.get(seg.id);
+      roadPath(ctx, seg, alt ? alt.data.jog : 0);
+      ctx.stroke();
+    }
+  }
+  // Centre dashes on the avenues.
+  ctx.strokeStyle = ink.roadCase;
+  ctx.globalAlpha = 0.55; ctx.lineWidth = 1; ctx.setLineDash([7, 7]);
+  for (const seg of segs) {
+    const alt = alterations?.get(seg.id);
+    roadPath(ctx, seg, alt ? alt.data.jog : 0);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+}
+
+function drawRail(ctx, sheet, alterations) {
+  if (!sheet.rail.points.length) return;
+  const ink = sheet.district.ink;
+  const gaps = [];
+  if (alterations) for (const d of alterations.values()) if (d.kind === 'rail') gaps.push(d.data.t);
+  const inGap = (t) => gaps.some(g => Math.abs(t - g) < 0.032);
+  // Sleepers, then the twin rails as one surveyed line.
+  ctx.strokeStyle = ink.rail;
+  for (let i = 0; i <= 90; i++) {
+    const t = i / 90;
+    if (inGap(t)) continue;
+    const p = pointAlong(sheet.rail.points, t);
+    const nx = Math.cos(p.angle + Math.PI / 2), ny = Math.sin(p.angle + Math.PI / 2);
+    ctx.lineWidth = 2.4; ctx.globalAlpha = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(p.x - nx * 6, p.y - ny * 6); ctx.lineTo(p.x + nx * 6, p.y + ny * 6);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1; ctx.lineWidth = 2.6;
+  let drawing = false;
+  ctx.beginPath();
+  for (let i = 0; i <= 120; i++) {
+    const t = i / 120;
+    const p = pointAlong(sheet.rail.points, t);
+    if (inGap(t)) { drawing = false; continue; }
+    if (!drawing) { ctx.moveTo(p.x, p.y); drawing = true; } else ctx.lineTo(p.x, p.y);
+  }
+  ctx.stroke();
+  // Buffer stops where the forger broke the line.
+  for (const g of gaps) {
+    for (const edge of [g - 0.032, g + 0.032]) {
+      const p = pointAlong(sheet.rail.points, edge);
+      const nx = Math.cos(p.angle + Math.PI / 2), ny = Math.sin(p.angle + Math.PI / 2);
+      ctx.strokeStyle = ink.accent; ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(p.x - nx * 8, p.y - ny * 8); ctx.lineTo(p.x + nx * 8, p.y + ny * 8);
+      ctx.stroke();
+    }
+  }
+  for (const st of sheet.rail.stations) {
+    ctx.fillStyle = ink.paper;
+    ctx.strokeStyle = ink.rail; ctx.lineWidth = 2;
+    ctx.fillRect(st.x - 9, st.y - 6, 18, 12);
+    ctx.strokeRect(st.x - 9, st.y - 6, 18, 12);
+    ctx.fillStyle = ink.rail;
+    ctx.beginPath(); ctx.arc(st.x, st.y, 2.6, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+function drawWater(ctx, sheet) {
+  const w = sheet.water;
+  if (!w.points.length) return;
+  const ink = sheet.district.ink;
+  const trace = () => {
+    ctx.beginPath();
+    ctx.moveTo(w.points[0].x, w.points[0].y);
+    for (let i = 1; i < w.points.length - 1; i++) {
+      const mx = (w.points[i].x + w.points[i + 1].x) / 2;
+      const my = (w.points[i].y + w.points[i + 1].y) / 2;
+      ctx.quadraticCurveTo(w.points[i].x, w.points[i].y, mx, my);
+    }
+    ctx.lineTo(w.points[w.points.length - 1].x, w.points[w.points.length - 1].y);
+  };
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.strokeStyle = ink.waterDeep; ctx.lineWidth = w.width + 5; trace(); ctx.stroke();
+  ctx.strokeStyle = ink.water; ctx.lineWidth = w.width; trace(); ctx.stroke();
+  // Current marks along the flow.
+  ctx.strokeStyle = '#ffffff'; ctx.globalAlpha = 0.5; ctx.lineWidth = 1.4;
+  for (let i = 0; i < 26; i++) {
+    const p = pointAlong(w.points, (i + 0.5) / 26);
+    const dx = Math.cos(p.angle) * 9, dy = Math.sin(p.angle) * 9;
+    ctx.beginPath(); ctx.moveTo(p.x - dx, p.y - dy); ctx.lineTo(p.x + dx, p.y + dy); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  if (w.kind === 'aqueduct') {
+    ctx.fillStyle = ink.ink; ctx.font = 'italic 11px Georgia, serif'; ctx.textAlign = 'center';
+    const p = pointAlong(w.points, 0.5);
+    ctx.fillText('Imperial Aqueduct', p.x, p.y - w.width / 2 - 6);
+  }
+}
+
+function drawBridges(ctx, sheet, alterations) {
+  const ink = sheet.district.ink;
+  for (const b of sheet.bridges) {
+    if (alterations?.has(b.id)) continue; // erased by the forger
+    ctx.save();
+    ctx.translate(b.x, b.y); ctx.rotate(b.angle);
+    ctx.fillStyle = ink.road;
+    ctx.strokeStyle = ink.roadCase; ctx.lineWidth = 2;
+    ctx.fillRect(-b.len / 2, -8, b.len, 16);
+    ctx.strokeRect(-b.len / 2, -8, b.len, 16);
+    ctx.strokeStyle = ink.ink; ctx.lineWidth = 1.4;
+    for (const side of [-8, 8]) {
+      ctx.beginPath(); ctx.moveTo(-b.len / 2, side); ctx.lineTo(b.len / 2, side); ctx.stroke();
+      for (let x = -b.len / 2 + 5; x < b.len / 2; x += 8) {
+        ctx.beginPath(); ctx.moveTo(x, side); ctx.lineTo(x, side * 0.55); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+}
+
+function drawLandmarks(ctx, sheet, alterations) {
+  const ink = sheet.district.ink;
+  for (const m of sheet.landmarks) {
+    const alt = alterations?.get(m.id);
+    ctx.fillStyle = ink.paper;
+    ctx.strokeStyle = ink.ink; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(m.x, m.y, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = ink.gold; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(m.x, m.y, 12.5, 0, Math.PI * 2); ctx.stroke();
+    drawGlyph(ctx, alt ? alt.data.newGlyph : m.glyph, m.x, m.y, 17, ink.accent);
+    ctx.fillStyle = ink.ink;
+    ctx.font = '600 9.5px Georgia, serif'; ctx.textAlign = 'center';
+    ctx.fillText(m.name.toUpperCase(), m.x, m.y + 26);
+  }
+}
+
+function drawLabels(ctx, sheet, alterations) {
+  const ink = sheet.district.ink;
+  ctx.fillStyle = ink.ink;
+  ctx.font = 'italic 600 13px Georgia, serif';
+  ctx.textAlign = 'center';
+  for (const l of sheet.labels) {
+    const alt = alterations?.get(l.id);
+    ctx.save();
+    ctx.translate(l.x, l.y); ctx.rotate(l.angle);
+    // Halo so the name survives the street beneath it.
+    ctx.strokeStyle = ink.paper; ctx.lineWidth = 3.5; ctx.globalAlpha = 0.85;
+    const text = alt ? alt.data.newText : l.text;
+    ctx.strokeText(text, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.fillText(text, 0, 0);
+    ctx.restore();
+  }
+}
+
+function drawDistrictWatermark(ctx, sheet) {
+  const ink = sheet.district.ink;
+  ctx.save();
+  ctx.translate(PANEL / 2, PANEL / 2 + 8);
+  ctx.rotate(-0.16);
+  ctx.fillStyle = ink.ink; ctx.globalAlpha = 0.07;
+  ctx.font = '700 54px Georgia, serif'; ctx.textAlign = 'center';
+  ctx.fillText(sheet.district.name.toUpperCase(), 0, 0);
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+
+function drawLegendSymbol(ctx, symbol, x, y, ink) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+  if (symbol === 'road') {
+    ctx.strokeStyle = ink.roadCase; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(-11, 0); ctx.lineTo(11, 0); ctx.stroke();
+    ctx.strokeStyle = ink.road; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(-11, 0); ctx.lineTo(11, 0); ctx.stroke();
+  } else if (symbol === 'rail') {
+    ctx.strokeStyle = ink.rail;
+    ctx.beginPath(); ctx.moveTo(-11, 0); ctx.lineTo(11, 0); ctx.stroke();
+    for (const dx of [-8, -3, 2, 7]) { ctx.beginPath(); ctx.moveTo(dx, -5); ctx.lineTo(dx, 5); ctx.stroke(); }
+  } else if (symbol === 'water') {
+    ctx.strokeStyle = ink.waterDeep; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(-11, 2); ctx.quadraticCurveTo(-4, -5, 3, 1); ctx.quadraticCurveTo(7, 4, 11, 0); ctx.stroke();
+  } else if (symbol === 'bridge') {
+    ctx.strokeStyle = ink.ink;
+    ctx.strokeRect(-11, -5, 22, 10);
+    ctx.beginPath(); ctx.moveTo(-11, 0); ctx.lineTo(11, 0); ctx.stroke();
+  } else if (symbol === 'park') {
+    ctx.fillStyle = ink.park; ctx.fillRect(-11, -7, 22, 14);
+    ctx.fillStyle = '#5d7d43';
+    ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+  } else if (symbol === 'contour') {
+    ctx.strokeStyle = ink.contour;
+    for (const r of [4, 8]) { ctx.beginPath(); ctx.ellipse(0, 0, r + 3, r, 0, 0, Math.PI * 2); ctx.stroke(); }
+  } else if (symbol === 'landmark') {
+    ctx.strokeStyle = ink.ink;
+    ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.stroke();
+    drawGlyph(ctx, 'tower', 0, 0, 11, ink.accent);
+  } else if (symbol === 'works') {
+    ctx.fillStyle = ink.zones[4]; ctx.fillRect(-11, -7, 22, 14);
+    ctx.fillStyle = ink.ink; ctx.globalAlpha = 0.55;
+    ctx.fillRect(-7, -4, 6, 4); ctx.fillRect(2, 1, 6, 4);
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+}
+
+function drawLegend(ctx, sheet, alterations) {
+  const ink = sheet.district.ink;
+  ctx.strokeStyle = ink.ink; ctx.lineWidth = 1.4;
+  ctx.strokeRect(LEGEND.x0, LEGEND.y0, LEGEND.x1 - LEGEND.x0, LEGEND.y1 - LEGEND.y0);
+  ctx.fillStyle = ink.ink;
+  ctx.font = '600 10.5px Georgia, serif'; ctx.textAlign = 'left';
+  for (const entry of sheet.legend) {
+    const alt = alterations?.get(entry.id);
+    drawLegendSymbol(ctx, alt ? alt.data.newSymbol : entry.symbol, entry.x + 12, entry.y, ink);
+    ctx.fillText(entry.text, entry.x + 28, entry.y + 3.5);
+  }
+}
+
+function drawFrameAndCartouche(ctx, sheet, panelLabel) {
+  const ink = sheet.district.ink;
+  ctx.strokeStyle = ink.ink;
+  ctx.lineWidth = 2.6; ctx.strokeRect(14, 14, PANEL - 28, PANEL - 28);
+  ctx.lineWidth = 0.9; ctx.strokeRect(20, 20, PANEL - 40, PANEL - 40);
+  // Grid coordinates, the examiner's shorthand.
+  ctx.fillStyle = ink.ink; ctx.font = '600 10px Georgia, serif'; ctx.textAlign = 'center';
+  const letters = 'ABCDEFGH';
+  for (let i = 0; i < 8; i++) {
+    const x = MAP.x0 + ((i + 0.5) / 8) * (MAP.x1 - MAP.x0);
+    ctx.fillText(letters[i], x, 70);
+    const y = MAP.y0 + ((i + 0.5) / 8) * (MAP.y1 - MAP.y0);
+    ctx.fillText(String(i + 1), 24, y + 3);
+  }
+  // Cartouche: district, sheet, and which copy this panel is.
+  ctx.textAlign = 'left';
+  ctx.fillStyle = ink.accent;
+  ctx.font = '700 13px Georgia, serif';
+  ctx.fillText(panelLabel, 30, 40);
+  ctx.fillStyle = ink.ink;
+  ctx.font = '700 21px Georgia, serif';
+  ctx.fillText(sheet.district.name, 30, 62);
+  ctx.font = 'italic 12px Georgia, serif';
+  ctx.textAlign = 'right';
+  ctx.fillText(`Sheet ${sheet.sceneIndex + 1} of 16 · District ${sheet.districtIndex + 1} of 36`, 628, 62);
+  ctx.textAlign = 'left';
+  drawCompass(ctx, 664, 44, 19, ink);
+  // Scale bar.
+  ctx.strokeStyle = ink.ink; ctx.lineWidth = 1.4;
+  for (let i = 0; i < 4; i++) {
+    ctx.fillStyle = i % 2 ? ink.paper : ink.ink;
+    ctx.fillRect(452 + i * 26, 34, 26, 6);
+    ctx.strokeRect(452 + i * 26, 34, 26, 6);
+  }
+  ctx.fillStyle = ink.ink; ctx.font = '9px Georgia, serif'; ctx.textAlign = 'center';
+  ctx.fillText('0        ¼        ½        ¾        1 mile', 504, 30);
+}
+
+export function drawCompass(ctx, x, y, r, ink) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.strokeStyle = ink.ink; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const len = i % 2 === 0 ? r : r * 0.55;
+    ctx.fillStyle = i === 0 ? ink.accent : ink.ink;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * len, Math.sin(a) * len);
+    ctx.lineTo(Math.cos(a + 0.32) * r * 0.28, Math.sin(a + 0.32) * r * 0.28);
+    ctx.lineTo(Math.cos(a - 0.32) * r * 0.28, Math.sin(a - 0.32) * r * 0.28);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = ink.accent; ctx.font = '700 11px Georgia, serif'; ctx.textAlign = 'center';
+  ctx.fillText('N', 0, -r - 3);
+  ctx.restore();
+}
+
+// Twelve landmark glyphs, drawn as surveyed symbols.
+export function drawGlyph(ctx, glyph, x, y, s, color) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.strokeStyle = color; ctx.fillStyle = color;
+  ctx.lineWidth = Math.max(1.4, s * 0.11); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const u = s / 2;
+  switch (glyph) {
+    case 'tower':
+      ctx.strokeRect(-u * 0.55, -u * 0.4, u * 1.1, u * 1.3);
+      for (const dx of [-0.55, -0.18, 0.18]) ctx.fillRect(dx * u, -u * 0.75, u * 0.28, u * 0.35);
+      ctx.beginPath(); ctx.arc(0, u * 0.35, u * 0.28, Math.PI, 0); ctx.stroke();
+      break;
+    case 'dome':
+      ctx.beginPath(); ctx.arc(0, u * 0.35, u * 0.85, Math.PI, 0); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-u, u * 0.35); ctx.lineTo(u, u * 0.35);
+      ctx.moveTo(-u * 0.7, u * 0.35); ctx.lineTo(-u * 0.7, u * 0.9);
+      ctx.moveTo(u * 0.7, u * 0.35); ctx.lineTo(u * 0.7, u * 0.9);
+      ctx.moveTo(0, -u * 0.5); ctx.lineTo(0, -u * 0.95); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, -u * 0.95, u * 0.14, 0, Math.PI * 2); ctx.fill();
+      break;
+    case 'spire':
+      ctx.beginPath(); ctx.moveTo(0, -u); ctx.lineTo(u * 0.45, u * 0.1); ctx.lineTo(-u * 0.45, u * 0.1);
+      ctx.closePath(); ctx.stroke();
+      ctx.strokeRect(-u * 0.55, u * 0.1, u * 1.1, u * 0.8);
+      ctx.beginPath(); ctx.arc(0, u * 0.5, u * 0.2, 0, Math.PI * 2); ctx.stroke();
+      break;
+    case 'wheel':
+      ctx.beginPath(); ctx.arc(0, 0, u * 0.9, 0, Math.PI * 2); ctx.stroke();
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        ctx.beginPath(); ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a) * u * 0.9, Math.sin(a) * u * 0.9); ctx.stroke();
+      }
+      break;
+    case 'anchor':
+      ctx.beginPath(); ctx.arc(0, -u * 0.7, u * 0.28, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, -u * 0.42); ctx.lineTo(0, u * 0.85);
+      ctx.moveTo(-u * 0.55, -u * 0.1); ctx.lineTo(u * 0.55, -u * 0.1); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, u * 0.1, u * 0.8, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
+      break;
+    case 'signal':
+      ctx.beginPath(); ctx.moveTo(0, u); ctx.lineTo(0, -u * 0.8); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, -u * 0.8); ctx.lineTo(u * 0.95, -u * 0.45); ctx.lineTo(0, -u * 0.1);
+      ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, u * 0.35, u * 0.22, 0, Math.PI * 2); ctx.fill();
+      break;
+    case 'lock':
+      ctx.strokeRect(-u * 0.85, -u * 0.5, u * 0.5, u * 1.2);
+      ctx.strokeRect(u * 0.35, -u * 0.5, u * 0.5, u * 1.2);
+      ctx.beginPath(); ctx.moveTo(-u * 0.35, -u * 0.5); ctx.lineTo(u * 0.35, u * 0.7);
+      ctx.moveTo(u * 0.35, -u * 0.5); ctx.lineTo(-u * 0.35, u * 0.7); ctx.stroke();
+      break;
+    case 'fountain':
+      ctx.beginPath(); ctx.moveTo(0, u * 0.9); ctx.lineTo(0, -u * 0.2); ctx.stroke();
+      for (const dir of [-1, 0, 1]) {
+        ctx.beginPath(); ctx.moveTo(0, -u * 0.2);
+        ctx.quadraticCurveTo(dir * u * 0.7, -u * 0.95, dir * u * 0.95, u * 0.35); ctx.stroke();
+      }
+      ctx.beginPath(); ctx.ellipse(0, u * 0.75, u * 0.95, u * 0.28, 0, 0, Math.PI); ctx.stroke();
+      break;
+    case 'mask':
+      ctx.beginPath(); ctx.ellipse(0, 0, u * 0.75, u * 0.95, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(-u * 0.32, -u * 0.25, u * 0.13, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(u * 0.32, -u * 0.25, u * 0.13, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, u * 0.25, u * 0.42, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
+      break;
+    case 'seal':
+      ctx.beginPath(); ctx.arc(0, 0, u * 0.9, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, u * 0.62, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath();
+      for (let i = 0; i < 5; i++) {
+        const a = -Math.PI / 2 + (i * 4 * Math.PI) / 5;
+        const px = Math.cos(a) * u * 0.45, py = Math.sin(a) * u * 0.45;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath(); ctx.fill();
+      break;
+    case 'stall':
+      ctx.beginPath(); ctx.moveTo(-u, -u * 0.25); ctx.lineTo(0, -u * 0.9); ctx.lineTo(u, -u * 0.25); ctx.stroke();
+      ctx.strokeRect(-u * 0.8, -u * 0.25, u * 1.6, u * 0.95);
+      ctx.beginPath(); ctx.moveTo(-u * 0.8, u * 0.2); ctx.lineTo(u * 0.8, u * 0.2); ctx.stroke();
+      break;
+    case 'shaft':
+      ctx.beginPath(); ctx.moveTo(-u * 0.8, u * 0.9); ctx.lineTo(0, -u * 0.9); ctx.lineTo(u * 0.8, u * 0.9);
+      ctx.moveTo(-u * 0.45, u * 0.1); ctx.lineTo(u * 0.45, u * 0.1); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, -u * 0.55, u * 0.3, 0, Math.PI * 2); ctx.stroke();
+      break;
+    default:
+      ctx.beginPath(); ctx.arc(0, 0, u * 0.6, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.restore();
+}

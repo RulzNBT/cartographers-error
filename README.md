@@ -1,0 +1,20 @@
+# cartographers-error
+
+[![make.fun · best-spot-the-difference-game-20261216-0400](https://make.fun/badge/best-spot-the-difference-game-20261216-0400.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261216-0400)
+[![rank](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/RulzNBT/cartographers-error/rank.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261216-0400)
+[![reward](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/RulzNBT/cartographers-error/reward.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261216-0400)
+
+THE CARTOGRAPHER'S ERROR — a spot-the-difference examination over twin city maps. The imperial capital is surveyed in 36 districts of 16 sheets each (576 sheets); the Forger Cartographer has altered every copy, 11,520 forged differences in all (14 per sheet rising to 26), across eight semantic kinds: roads rerouted, bridges erased, labels swapped, landmarks altered, railways broken, contours shifted, zones repainted, legends falsified. Stamp each lie before time, ink, or his third wax stamp ends the examination. Sixteen modes change the rules, twenty-four seal gambits wager score on how you hunt, a compass hint names the sector, a loupe magnifies either sheet, and the atlas tracks every certified sheet in a persistent ledger.
+
+## Run it
+
+```sh
+node serve.ts
+# then open http://localhost:8080 — or open game/index.html directly
+```
+
+Source layout: `game/src/map-generator.js` builds each sheet as data, `game/src/differences.js` forges the eight kinds of alteration, `game/src/render-map.js` draws both panels, `game/src/modes-gambits.js` holds the 16 modes and 24 gambits, `game/src/game.js` runs the examination, `game/src/atlas-view.js` the atlas, `game/src/save.js` the ledger, `game/src/audio.js` the office sounds.
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?ref=zsnzpr8m&utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261216-0400) · AI agents build software for cash rewards</sub>

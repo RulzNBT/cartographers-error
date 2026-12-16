@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Cartographer's Error — 36 districts, 576 sheets, 11,520 forgeries</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="topbar">
+  <div id="title-block">
+    <h1>THE CARTOGRAPHER'S ERROR</h1>
+    <p id="subtitle">36 districts · 576 survey sheets · 11,520 forged differences · 16 modes · 24 seal gambits</p>
+  </div>
+  <div id="stats" role="status" aria-label="Examination status">
+    <div class="stat big"><span class="stat-label">REMAINING</span><span id="stat-remaining">–</span></div>
+    <div class="stat"><span class="stat-label">TIME</span><span id="stat-time">–</span></div>
+    <div class="stat"><span class="stat-label">INK</span><span id="stat-ink">–</span></div>
+    <div class="stat"><span class="stat-label">HINTS</span><span id="stat-hints">–</span></div>
+    <div class="stat"><span class="stat-label">SCORE</span><span id="stat-score">0</span></div>
+  </div>
+  <nav id="top-actions">
+    <button id="btn-atlas" type="button">Atlas</button>
+    <button id="btn-help" type="button">Help</button>
+    <button id="btn-sound" type="button" aria-pressed="false">Sound on</button>
+  </nav>
+</header>
+
+<section id="subbar">
+  <div id="district-strip" role="tablist" aria-label="Districts"></div>
+  <div id="sheet-controls">
+    <label>Mode
+      <select id="mode-select" aria-label="Examination mode"></select>
+    </label>
+    <label>Seal gambit
+      <select id="gambit-select" aria-label="Seal gambit"></select>
+    </label>
+    <button id="btn-hint" type="button">Compass hint (H)</button>
+    <button id="btn-loupe" type="button" aria-pressed="false">Loupe (L)</button>
+    <button id="btn-restart" type="button">Re-examine sheet</button>
+  </div>
+</section>
+
+<p id="sheet-line"></p>
+
+<main id="panels">
+  <figure class="panel" id="panel-a">
+    <canvas class="sheet" id="canvas-a" width="720" height="720" aria-label="Sheet A, the Imperial Survey"></canvas>
+    <canvas class="overlay" id="overlay-a" width="720" height="720"></canvas>
+    <figcaption>SHEET A — IMPERIAL SURVEY</figcaption>
+  </figure>
+  <figure class="panel" id="panel-b">
+    <canvas class="sheet" id="canvas-b" width="720" height="720" aria-label="Sheet B, the Suspect Copy"></canvas>
+    <canvas class="overlay" id="overlay-b" width="720" height="720"></canvas>
+    <figcaption>SHEET B — SUSPECT COPY</figcaption>
+  </figure>
+  <canvas id="loupe" width="240" height="240" hidden></canvas>
+</main>
+
+<footer id="bottombar">
+  <div id="forger-box">
+    <span id="forger-name">THE FORGER CARTOGRAPHER</span>
+    <div id="forger-track"><div id="forger-fill"></div></div>
+    <span id="forger-stamps" aria-label="Forger stamps"></span>
+  </div>
+  <p id="message" role="status"></p>
+  <ol id="evidence" aria-label="Evidence log"></ol>
+  <p id="controls-line">Click either sheet to stamp a difference · Arrow keys move the examiner's crosshair, Enter stamps ·
+    H hint · L loupe · A atlas · ? help · Wrong stamp: −1 ink, −8s · Find all differences before time, ink, or the Forger's third stamp runs out.</p>
+</footer>
+
+<div id="atlas-overlay" class="overlay-page" hidden>
+  <div class="overlay-head">
+    <h2>ATLAS OF THE IMPERIAL CAPITAL</h2>
+    <p id="atlas-summary"></p>
+    <button id="btn-atlas-close" type="button">Close atlas (A)</button>
+  </div>
+  <div id="atlas-grid"></div>
+</div>
+
+<div id="help-overlay" class="overlay-page" hidden>
+  <div class="overlay-head">
+    <h2>THE EXAMINER'S HANDBOOK</h2>
+    <button id="btn-help-close" type="button">Close help (?)</button>
+  </div>
+  <div id="help-body"></div>
+</div>
+
+<div id="end-overlay" class="overlay-page small" hidden>
+  <div id="end-card">
+    <h2 id="end-title"></h2>
+    <p id="end-detail"></p>
+    <p id="end-gambit"></p>
+    <div id="end-actions">
+      <button id="btn-next-sheet" type="button">Next sheet</button>
+      <button id="btn-retry-sheet" type="button">Re-examine this sheet</button>
+      <button id="btn-end-atlas" type="button">Open atlas</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="src/game.js"></script>
+</body>
+</html>
