@@ -23,13 +23,16 @@ export function renderSheet(ctx, sheet, alterations, panelLabel) {
   vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(58,38,16,0.09)');
   ctx.fillStyle=vg; ctx.fillRect(0,0,PANEL,PANEL);
 
+  drawSceneBackdrop(ctx, sheet);
   drawBlocks(ctx, sheet, alterations);
+  drawForegroundCast(ctx, sheet);
   drawBoulevard(ctx, sheet);
   drawRoads(ctx, sheet, alterations);
   drawWater(ctx, sheet);
   drawRail(ctx, sheet, alterations);
   drawLife(ctx, sheet);
   drawHeroFeature(ctx, sheet);
+  drawForgedOverlays(ctx, sheet, alterations);
   drawLabels(ctx, sheet, alterations);
   drawLandmarks(ctx, sheet, alterations);
   drawBridges(ctx, sheet, alterations);
@@ -40,14 +43,70 @@ export function renderSheet(ctx, sheet, alterations, panelLabel) {
   ctx.restore();
 }
 
+
+// Illustrated scene family: sky, skyline and a foreground cast turn each
+// sheet from a top-down map into an inhabited district scene. All elements
+// are original canvas illustration, deterministic and identical per panel.
+function drawSceneBackdrop(ctx, sheet) {
+  const ink = sheet.district.ink, kind = sheet.district.kind;
+  const skies = { harbour:['#bfe3ef','#f6e3ba'], rail:['#cfdcea','#f2ddba'], market:['#f6d9ae','#fff0cf'],
+    fortress:['#c8d4e2','#ecd9b8'], canal:['#bfe0dc','#f4e8c2'], observatory:['#2e3d63','#7d86b8'],
+    mine:['#d8c9b4','#f0ddba'], garden:['#cdeac0','#f7ecc2'], university:['#d7e4ef','#f4e6c4'],
+    mill:['#cfe4da','#f2e2ba'], theatre:['#4a3560','#b87a8a'], archive:['#e6d3ae','#f7ecd2'] };
+  const [top,bottom] = skies[kind] || skies.market;
+  const g = ctx.createLinearGradient(0,MAP.y0,0,MAP.y1);
+  g.addColorStop(0,top); g.addColorStop(0.55,bottom); g.addColorStop(1,ink.paper);
+  ctx.fillStyle=g; ctx.fillRect(MAP.x0,MAP.y0,MAP.x1-MAP.x0,MAP.y1-MAP.y0);
+  const night = kind==='observatory'||kind==='theatre';
+  ctx.fillStyle = night ? '#f6ead0' : '#f7c948';
+  ctx.beginPath(); ctx.arc(MAP.x1-92,MAP.y0+52,night?20:27,0,Math.PI*2); ctx.fill();
+  if (night) { ctx.fillStyle=top; ctx.beginPath(); ctx.arc(MAP.x1-80,MAP.y0+44,18,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#fff3cf'; for(let i=0;i<42;i++){const x=MAP.x0+((i*97+sheet.districtIndex*31)%620),y=MAP.y0+14+((i*53)%150);ctx.fillRect(x,y,2,2);} }
+  ctx.fillStyle='rgba(255,252,240,.82)';
+  for (let i=0;i<5;i++){const x=MAP.x0+70+i*128+((sheet.sceneIndex*17+i*29)%34),y=MAP.y0+34+((i*23)%38);
+    ctx.beginPath();ctx.ellipse(x,y,34,11,0,0,Math.PI*2);ctx.ellipse(x+24,y+3,25,9,0,0,Math.PI*2);ctx.fill();}
+  // Distant skyline: towers, domes and spires specific in silhouette.
+  ctx.fillStyle = night ? 'rgba(28,24,48,.55)' : 'rgba(96,78,58,.42)';
+  for (let i=0;i<11;i++){const x=MAP.x0+i*62-8,h=54+((i*37+sheet.districtIndex*13)%72),y=MAP.y0+150;
+    ctx.fillRect(x,y-h,46,h);
+    ctx.beginPath();ctx.moveTo(x-3,y-h);ctx.lineTo(x+23,y-h-24-((i*11)%18));ctx.lineTo(x+49,y-h);ctx.closePath();ctx.fill();
+    ctx.fillStyle='rgba(244,201,93,.8)';
+    for(let wI=0;wI<3;wI++)ctx.fillRect(x+8+wI*13,y-h+16+((i+wI)%3)*14,5,7);
+    ctx.fillStyle = night ? 'rgba(28,24,48,.55)' : 'rgba(96,78,58,.42)';}
+  ctx.fillStyle='rgba(122,96,62,.30)';ctx.fillRect(MAP.x0,MAP.y1-54,MAP.x1-MAP.x0,54);
+}
+function drawForegroundCast(ctx, sheet) {
+  const seed=(sheet.districtIndex*7+sheet.sceneIndex*3)%10/10;
+  const xs=[250,360,470];
+  xs.forEach((x,i)=>drawPerson(ctx,x,MAP.y1-18,(seed+i*0.19)%1,3.4+((i+sheet.sceneIndex)%3)*0.35));
+  ctx.strokeStyle='rgba(70,50,30,.5)';ctx.lineWidth=2;
+  for(const x of []){ctx.beginPath();ctx.moveTo(x,MAP.y1-4);ctx.lineTo(x,MAP.y1-72);ctx.stroke();
+    ctx.fillStyle='#f4c95d';ctx.beginPath();ctx.arc(x,MAP.y1-78,8,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='rgba(70,50,30,.5)';ctx.strokeRect(x-8,MAP.y1-88,16,20);}
+}
+
+
+function drawForgedOverlays(ctx, sheet, alterations) {
+  if (!alterations) return;
+  for (const b of sheet.blocks) { const alt=alterations.get(b.id); if(!alt) continue;
+    ctx.save();ctx.beginPath();ctx.arc(b.cx,b.cy,60,0,Math.PI*2);ctx.clip();ctx.globalAlpha=0.5;ctx.fillStyle=alt.data.newFill;ctx.fillRect(b.x,b.y,b.w,b.h);ctx.restore();
+    ctx.globalAlpha=0.75; ctx.strokeStyle=alt.data.newFill; ctx.lineWidth=4;
+    ctx.save();ctx.beginPath();ctx.arc(b.cx,b.cy,60,0,Math.PI*2);ctx.clip();ctx.beginPath();ctx.rect(b.x,b.y,b.w,b.h);ctx.clip();ctx.beginPath();
+    for(let hx=b.x-b.h;hx<b.x+b.w;hx+=13){ctx.moveTo(hx,b.y+b.h);ctx.lineTo(hx+b.h,b.y);}ctx.stroke();ctx.restore();ctx.globalAlpha=1; }
+  for (const seg of sheet.roadSegments) { const alt=alterations.get(seg.id); if(!alt) continue;
+    ctx.save();ctx.beginPath();ctx.arc(seg.cx,seg.cy,50,0,Math.PI*2);ctx.clip();ctx.strokeStyle=sheet.district.ink.roadCase;ctx.lineWidth=14;ctx.lineCap='round';roadPath(ctx,seg,alt.data.jog);ctx.stroke();
+    ctx.strokeStyle=sheet.district.ink.road;ctx.lineWidth=10;roadPath(ctx,seg,alt.data.jog);ctx.stroke();ctx.restore(); }
+}
+
 function drawBlocks(ctx, sheet, alterations) {
   const ink = sheet.district.ink;
   for (const b of sheet.blocks) {
     const alt = alterations?.get(b.id);
+    ctx.globalAlpha = b.zone === 'park' ? 0.72 : 0.42;
     ctx.fillStyle = b.zone === 'park' ? ink.park : ink.zones[b.tone];
-    ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.fillRect(b.x, b.y, b.w, b.h); ctx.globalAlpha = 1;
     if (alt) { // the repainted zone: wrong legal colour, hatched like fresh ink
-      ctx.globalAlpha = 0.74;
+      ctx.globalAlpha = 0.96;
       ctx.fillStyle = alt.data.newFill;
       ctx.fillRect(b.x, b.y, b.w, b.h);
       ctx.globalAlpha = 0.55; ctx.strokeStyle = alt.data.newFill; ctx.lineWidth = 3.2;
@@ -72,8 +131,13 @@ function drawBlocks(ctx, sheet, alterations) {
       ctx.fillStyle = ink.ink; ctx.globalAlpha = 0.16;
       ctx.fillRect(bd.x + 2.5, bd.y + 3, w, h);
       ctx.globalAlpha = 1;
-      ctx.fillStyle = ink.roofs[Math.floor(bd.tone * ink.roofs.length) % ink.roofs.length];
-      ctx.fillRect(bd.x, bd.y, w, h);
+      const roofC = ink.roofs[Math.floor(bd.tone * ink.roofs.length) % ink.roofs.length];
+      const wallC = ['#f2dfba','#e8cfa8','#dfe4d2','#efd8c8','#e4d7ef','#f6e8c9'][Math.floor(seed*6)%6];
+      ctx.fillStyle = wallC; ctx.fillRect(bd.x, bd.y+3, w, h-3);
+      ctx.fillStyle = roofC; ctx.beginPath();
+      ctx.moveTo(bd.x-1.5,bd.y+5); ctx.lineTo(bd.x+w*0.5,bd.y-3.5); ctx.lineTo(bd.x+w+1.5,bd.y+5);
+      ctx.lineTo(bd.x+w-2,bd.y+8); ctx.lineTo(bd.x+2,bd.y+8); ctx.closePath(); ctx.fill();
+      ctx.fillStyle='rgba(70,45,25,.55)'; ctx.fillRect(bd.x+w*0.44,bd.y+h-8,Math.max(4,w*0.12),8);
       // Sunlit south wall: a shallow diorama extrusion under every roof.
       ctx.globalAlpha = 0.34; ctx.fillStyle = ink.paper;
       ctx.fillRect(bd.x + 1, bd.y + h - 3.5, w - 2, 3.5); ctx.globalAlpha = 1;
@@ -318,7 +382,7 @@ function drawRoads(ctx, sheet, alterations) {
   }
   for (const pass of [0, 1]) {
     ctx.strokeStyle = pass === 0 ? ink.roadCase : ink.road;
-    ctx.lineWidth = pass === 0 ? 13 : 9;
+    ctx.lineWidth = pass === 0 ? 14 : 10;
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     for (const seg of segs) {
       const alt = alterations?.get(seg.id);
@@ -521,7 +585,7 @@ function drawHeroFeature(ctx, sheet) {
   const kind = sheet.district.kind;
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.scale(1.25, 1.25);
+  ctx.scale(1.55, 1.55);
   // Courtyard stage: pale plaza disc so the set-piece reads at a glance.
   ctx.fillStyle = ink.paper; ctx.globalAlpha = 0.32;
   ctx.beginPath(); ctx.ellipse(0, 16, 52, 20, 0, 0, Math.PI * 2); ctx.fill();
@@ -666,9 +730,9 @@ function drawHeroFeature(ctx, sheet) {
   ctx.restore();
   // The district's people, large enough to read as characters.
   const seed = (sheet.districtIndex * 13 + sheet.sceneIndex * 7) % 10 / 10;
-  drawPerson(ctx, cx - 38, cy + 34, seed, 2.3);
-  drawPerson(ctx, cx + 4, cy + 38, (seed + 0.37) % 1, 2.5);
-  drawPerson(ctx, cx + 42, cy + 34, (seed + 0.71) % 1, 2.3);
+  drawPerson(ctx, cx - 52, cy + 42, seed, 3.1);
+  drawPerson(ctx, cx + 2, cy + 46, (seed + 0.37) % 1, 3.4);
+  drawPerson(ctx, cx + 56, cy + 42, (seed + 0.71) % 1, 3.1);
 }
 
 // Inhabitants: tiny coated figures with hats, deterministic from block
@@ -677,17 +741,29 @@ function drawHeroFeature(ctx, sheet) {
 const COATS = ['#8c3b2e', '#2e5a6e', '#6e5a2e', '#4a6e3a', '#5d3a6e', '#a05a2c', '#37474f'];
 function drawPerson(ctx, x, y, seed, s = 1) {
   const coat = COATS[Math.floor(seed * COATS.length) % COATS.length];
-  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-  ctx.fillStyle = 'rgba(40,26,12,0.30)';
-  ctx.beginPath(); ctx.ellipse(1.5, 5.5, 4.6, 1.7, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = coat; // coat: flared trapezoid
-  ctx.beginPath(); ctx.moveTo(-2.6, 5); ctx.lineTo(-1.7, -2.4); ctx.lineTo(1.7, -2.4); ctx.lineTo(2.6, 5); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#e8b98a'; // head
-  ctx.beginPath(); ctx.arc(0, -4.4, 2.15, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = seed > 0.5 ? '#2b2118' : '#7a4a21'; // hat brim + crown
-  ctx.fillRect(-3.1, -6.1, 6.2, 1.3); ctx.fillRect(-1.9, -8.3, 3.8, 2.4);
-  ctx.strokeStyle = coat; ctx.lineWidth = 1.5; ctx.lineCap = 'round'; // arm
-  ctx.beginPath(); ctx.moveTo(1.6, -1.4); ctx.lineTo(3.6, 1.6 + (seed % 0.3) * 6); ctx.stroke();
+  const skin = ['#f0c297','#c98a5e','#8a5a3b','#e8b98a'][Math.floor(seed*4)%4];
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineCap='round';
+  ctx.fillStyle = 'rgba(40,26,12,0.32)';
+  ctx.beginPath(); ctx.ellipse(1.5, 6.2, 5.2, 1.8, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle='#33261a'; ctx.lineWidth=1.7;
+  ctx.beginPath(); ctx.moveTo(-1.4,3.4); ctx.lineTo(-2.2,6); ctx.moveTo(1.4,3.4); ctx.lineTo(2.4,6); ctx.stroke();
+  ctx.fillStyle = coat;
+  ctx.beginPath(); ctx.moveTo(-3.1,4.6); ctx.quadraticCurveTo(-2.8,-1.8,-1.6,-2.8);
+  ctx.lineTo(1.6,-2.8); ctx.quadraticCurveTo(2.8,-1.8,3.1,4.6);
+  ctx.quadraticCurveTo(0,5.6,-3.1,4.6); ctx.fill();
+  ctx.strokeStyle=coat; ctx.lineWidth=1.8;
+  ctx.beginPath(); ctx.moveTo(-2,-1.6); ctx.lineTo(-4.2,1.8+(seed%0.3)*5);
+  ctx.moveTo(2,-1.6); ctx.lineTo(4.3,0.6+(seed%0.4)*5); ctx.stroke();
+  ctx.fillStyle='#f4c95d'; ctx.fillRect(-0.45,-2.4,0.9,5.6);
+  ctx.fillStyle = skin; ctx.beginPath(); ctx.arc(0,-4.7,2.35,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#2b2118';
+  ctx.beginPath(); ctx.arc(-0.8,-4.8,0.28,0,Math.PI*2); ctx.arc(0.8,-4.8,0.28,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#7a4632'; ctx.lineWidth=0.55;
+  ctx.beginPath(); ctx.arc(0,-4.15,0.85,0.25,Math.PI-0.25); ctx.stroke();
+  ctx.fillStyle = seed > 0.66 ? '#7a2a1c' : seed > 0.33 ? '#2b2118' : '#6e4a2a';
+  if (seed > 0.5) { ctx.fillRect(-3.4,-6.5,6.8,1.25); ctx.fillRect(-2,-9,4,2.7); }
+  else { ctx.beginPath(); ctx.arc(0,-6.2,2.65,Math.PI,0); ctx.fill(); ctx.fillRect(-3.5,-6.4,7,1); }
+  if (seed > 0.72) { ctx.fillStyle='#c9930a'; ctx.fillRect(3.5,1.2,3.2,4); }
   ctx.restore();
 }
 
@@ -700,7 +776,7 @@ function drawLife(ctx, sheet) {
     for (let i = 0; i < crowd; i++) {
       const px = b.x + 12 + ((seed * 131 + i * 37) % Math.max(12, b.w - 24));
       const py = b.y + 16 + ((seed * 71 + i * 23) % Math.max(12, b.h - 28));
-      drawPerson(ctx, px, py, (seed + i * 0.173) % 1, 0.92 + ((seed * (i + 2)) % 0.25));
+      drawPerson(ctx, px, py, (seed + i * 0.173) % 1, 1.7 + ((seed * (i + 2)) % 0.5));
     }
     if (b.zone === 'park') { // flower beds + benches around the fountain
       for (let i = 0; i < 14; i++) {
