@@ -14,10 +14,10 @@ export function buildAtlas(gridEl, summaryEl, ledger, current, onOpenSheet) {
     card.className = 'atlas-card' + (d === current.district ? ' current' : '');
 
     const thumb = document.createElement('canvas');
-    thumb.width = 180; thumb.height = 180;
+    thumb.width = 180; thumb.height = 148;
     thumb.setAttribute('aria-label', `Thumbnail sheet of ${district.name}`);
     const tctx = thumb.getContext('2d');
-    tctx.scale(180 / 720, 180 / 720);
+    tctx.scale(180 / 720, 148 / 720);
     renderSheet(tctx, generateSheet(d, 0), null, `DISTRICT ${d + 1}`);
     card.appendChild(thumb);
 
@@ -48,7 +48,7 @@ export function buildAtlas(gridEl, summaryEl, ledger, current, onOpenSheet) {
     card.appendChild(cells);
 
     const foot = document.createElement('p');
-    foot.className = 'epithet';
+    foot.className = 'atlas-foot';
     const first = differenceCount(sceneIndexOf(d, 0));
     const last = differenceCount(sceneIndexOf(d, SCENES_PER_DISTRICT - 1));
     foot.textContent = `${certifiedHere}/16 certified · ${first}–${last} differences per sheet`;

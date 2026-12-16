@@ -68,13 +68,16 @@ export async function auditAllSheets(onProgress = () => {}) {
             Math.abs(a[idx + 1] - b[idx + 1]),
             Math.abs(a[idx + 2] - b[idx + 2]));
           if (delta <= CHANGE_THRESHOLD) continue;
-          let attributed = false;
+          // Attribute to the nearest ring that contains the pixel.
+          let bestI = -1, bestD = Infinity;
           for (let i = 0; i < differences.length; i++) {
             const diff = differences[i];
             const dx = x - diff.x, dy = y - diff.y;
-            if (dx * dx + dy * dy <= 46 * 46) { inRing[i]++; attributed = true; break; }
+            const d2 = dx * dx + dy * dy;
+            const reach = diff.r + (diff.kind === 'contour' ? 36 : 18);
+            if (d2 <= reach * reach && d2 < bestD) { bestD = d2; bestI = i; }
           }
-          if (!attributed) outside++;
+          if (bestI >= 0) inRing[bestI]++; else outside++;
         }
       }
       differences.forEach((diff, i) => {

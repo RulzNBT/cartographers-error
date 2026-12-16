@@ -8,7 +8,7 @@ let unlocked = false;
 // Browsers refuse audio before a gesture; stay silent (and console-clean)
 // until the player first touches the desk.
 if (typeof window !== 'undefined') {
-  const unlock = () => { unlocked = true; };
+  const unlock = (event) => { if (event.isTrusted) unlocked = true; };
   window.addEventListener('pointerdown', unlock, { once: true });
   window.addEventListener('keydown', unlock, { once: true });
 }

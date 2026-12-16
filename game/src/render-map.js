@@ -21,11 +21,11 @@ export function renderSheet(ctx, sheet, alterations, panelLabel) {
   ctx.globalAlpha = 1;
 
   drawBlocks(ctx, sheet, alterations);
-  drawContours(ctx, sheet, alterations);
   drawRoads(ctx, sheet, alterations);
-  drawRail(ctx, sheet, alterations);
   drawWater(ctx, sheet);
   drawBridges(ctx, sheet, alterations);
+  drawRail(ctx, sheet, alterations);
+  drawContours(ctx, sheet, alterations);
   drawLandmarks(ctx, sheet, alterations);
   drawLabels(ctx, sheet, alterations);
   drawDistrictWatermark(ctx, sheet);
@@ -38,8 +38,14 @@ function drawBlocks(ctx, sheet, alterations) {
   const ink = sheet.district.ink;
   for (const b of sheet.blocks) {
     const alt = alterations?.get(b.id);
-    ctx.fillStyle = alt ? alt.data.newFill : b.zone === 'park' ? ink.park : ink.zones[b.tone];
+    ctx.fillStyle = b.zone === 'park' ? ink.park : ink.zones[b.tone];
     ctx.fillRect(b.x, b.y, b.w, b.h);
+    if (alt) { // the repainted zone: a wash of the wrong legal colour
+      ctx.globalAlpha = 0.55;
+      ctx.fillStyle = alt.data.newFill;
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.globalAlpha = 1;
+    }
     ctx.strokeStyle = ink.roadCase;
     ctx.globalAlpha = 0.45; ctx.lineWidth = 1;
     ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
@@ -106,11 +112,11 @@ function drawContours(ctx, sheet, alterations) {
   for (const hill of sheet.hills) {
     for (let ring = 0; ring < hill.rings; ring++) {
       const alt = alterations?.get(`${hill.id}-ring-${ring}`);
-      const cx = hill.x + (alt ? alt.data.dx : 0);
-      const cy = hill.y + (alt ? alt.data.dy : 0);
-      const r = hill.r0 + ring * 15;
-      ctx.lineWidth = ring === 0 ? 1.6 : 1;
-      ctx.globalAlpha = 0.75;
+      const cx = hill.x;
+      const cy = hill.y;
+      const r = Math.max(7, hill.r0 + ring * 13 + (alt ? alt.data.dr : 0));
+      ctx.lineWidth = ring === 0 ? 3.4 : 2.7;
+      ctx.globalAlpha = 0.92;
       ctx.beginPath();
       ctx.ellipse(cx, cy, r, r * hill.squash, hill.rot, 0, Math.PI * 2);
       ctx.stroke();
@@ -187,7 +193,7 @@ function drawRail(ctx, sheet, alterations) {
   const ink = sheet.district.ink;
   const gaps = [];
   if (alterations) for (const d of alterations.values()) if (d.kind === 'rail') gaps.push(d.data.t);
-  const inGap = (t) => gaps.some(g => Math.abs(t - g) < 0.032);
+  const inGap = (t) => gaps.some(g => Math.abs(t - g) < 0.052);
   // Sleepers, then the twin rails as one surveyed line.
   ctx.strokeStyle = ink.rail;
   for (let i = 0; i <= 90; i++) {
@@ -212,7 +218,7 @@ function drawRail(ctx, sheet, alterations) {
   ctx.stroke();
   // Buffer stops where the forger broke the line.
   for (const g of gaps) {
-    for (const edge of [g - 0.032, g + 0.032]) {
+    for (const edge of [g - 0.052, g + 0.052]) {
       const p = pointAlong(sheet.rail.points, edge);
       const nx = Math.cos(p.angle + Math.PI / 2), ny = Math.sin(p.angle + Math.PI / 2);
       ctx.strokeStyle = ink.accent; ctx.lineWidth = 4;
@@ -303,7 +309,7 @@ function drawLandmarks(ctx, sheet, alterations) {
 function drawLabels(ctx, sheet, alterations) {
   const ink = sheet.district.ink;
   ctx.fillStyle = ink.ink;
-  ctx.font = 'italic 600 13px Georgia, serif';
+  ctx.font = 'italic 700 14.5px Georgia, serif';
   ctx.textAlign = 'center';
   for (const l of sheet.labels) {
     const alt = alterations?.get(l.id);

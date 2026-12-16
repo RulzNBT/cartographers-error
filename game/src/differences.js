@@ -21,20 +21,41 @@ export const DIFFERENCE_KINDS = [
 ];
 
 const GLYPHS = ['tower', 'dome', 'spire', 'wheel', 'anchor', 'signal', 'lock', 'fountain', 'mask', 'seal', 'stall', 'shaft'];
-const ZONE_REPAINTS = ['#a9c08a', '#c98a7a', '#8fa8c8', '#d9b45c', '#9a86b8', '#7fb5a3'];
+const ZONE_REPAINTS = ['#6f9e4a', '#c25e4a', '#4a6fc2', '#d9a441', '#8a5fc2', '#2f8a7a', '#b84a7a'];
+// Click radius per kind: the ring must cover the element that changed,
+// so stamping anywhere on the visible lie counts (nearest ring wins).
+export const HIT_RADIUS = { road: 54, bridge: 54, label: 56, landmark: 40,
+  rail: 50, contour: 70, zone: 64, legend: 44 };
+
+function hexRgb(hex) {
+  return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+}
+function colourDistance(a, b) {
+  const [r1, g1, b1] = hexRgb(a), [r2, g2, b2] = hexRgb(b);
+  return Math.hypot(r1 - r2, g1 - g2, b1 - b2);
+}
 
 function candidatesFor(kind, sheet, rng) {
   switch (kind) {
-    case 'road':
-      return sheet.roadSegments.map(s => ({ targetId: s.id, x: s.cx, y: s.cy,
-        data: { jog: (rng.chance(0.5) ? 1 : -1) * 17, vertical: s.vertical } }));
+    case 'road': {
+      const waterSamples = [];
+      for (let i = 0; i <= 40; i++) waterSamples.push(pointAlong(sheet.water.points, i / 40));
+      const clearOfWater = (s) => waterSamples.every(p =>
+        Math.hypot(p.x - s.cx, p.y - s.cy) > sheet.water.width / 2 + 30);
+      return sheet.roadSegments.filter(clearOfWater).map(s => ({ targetId: s.id, x: s.cx, y: s.cy,
+        data: { jog: (rng.chance(0.5) ? 1 : -1) * 19, vertical: s.vertical } }));
+    }
     case 'bridge':
       return sheet.bridges.map(b => ({ targetId: b.id, x: b.x, y: b.y, data: {} }));
     case 'label':
       return sheet.labels.map(l => {
-        const others = sheet.district.streets.filter(s => !l.text.startsWith(s));
+        const current = l.text.split(' ')[0];
+        const others = sheet.district.streets.filter(s =>
+          s !== current && s[0] !== current[0] && Math.abs(s.length - current.length) >= 2);
+        const pool = others.length ? others
+          : sheet.district.streets.filter(s => s !== current);
         return { targetId: l.id, x: l.x, y: l.y,
-          data: { newText: `${rng.pick(others)} ${l.text.split(' ').pop()}` } };
+          data: { newText: `${rng.pick(pool)} ${l.text.split(' ').pop()}` } };
       });
     case 'landmark':
       return sheet.landmarks.map(m => ({ targetId: m.id, x: m.x, y: m.y,
@@ -51,18 +72,27 @@ function candidatesFor(kind, sheet, rng) {
     case 'contour': {
       const out = [];
       for (const hill of sheet.hills) for (let ring = 0; ring < hill.rings; ring++) {
-        const a = rng.range(0, Math.PI * 2);
-        const r = hill.r0 + ring * 15;
-        out.push({ targetId: `${hill.id}-ring-${ring}`,
-          x: hill.x + Math.cos(a) * r, y: hill.y + Math.sin(a) * r * hill.squash,
-          data: { hillId: hill.id, ring, dx: rng.range(11, 16) * (rng.chance(0.5) ? 1 : -1),
-            dy: rng.range(8, 13) * (rng.chance(0.5) ? 1 : -1) } });
+        // Candidate centres at and around the summit, so two altered rings
+        // of one hill can still sit clear of each other. The alteration
+        // itself: the ring is redrawn one contour-step wider or narrower.
+        const offsets = [[0, 0], [24, 0], [-24, 0], [0, 19], [0, -19], [17, 13], [-17, -13]];
+        for (const [ox, oy] of offsets) {
+          out.push({ targetId: `${hill.id}-ring-${ring}`,
+            x: hill.x + ox, y: hill.y + oy,
+            data: { hillId: hill.id, ring, dr: (rng.chance(0.5) ? 1 : -1) * 16 } });
+        }
       }
       return out;
     }
-    case 'zone':
-      return sheet.blocks.map(b => ({ targetId: b.id, x: b.cx, y: b.cy,
-        data: { newFill: rng.pick(ZONE_REPAINTS) } }));
+    case 'zone': {
+      const ink = sheet.district.ink;
+      return sheet.blocks.map(b => {
+        const trueFill = b.zone === 'park' ? ink.park : ink.zones[b.tone];
+        const newFill = ZONE_REPAINTS.reduce((best, c) =>
+          colourDistance(c, trueFill) > colourDistance(best, trueFill) ? c : best);
+        return { targetId: b.id, x: b.cx, y: b.cy, data: { newFill } };
+      });
+    }
     case 'legend':
       return sheet.legend.map(l => {
         const others = sheet.legend.filter(o => o.symbol !== l.symbol);
@@ -99,8 +129,8 @@ export function forgeDifferences(sheet) {
   // measured across the atlas, never assumed.
   const scarcity = ['bridge', 'legend', 'landmark', 'label', 'contour', 'rail', 'zone', 'road'];
   const orderedKinds = scarcity.filter(k => remainingCount(order, k) > 0);
-  for (let attempt = 0; attempt < 48; attempt++) {
-    const spacing = Math.max(34, 66 - attempt * 2);
+  for (let attempt = 0; attempt < 80; attempt++) {
+    const spacing = Math.max(30, 66 - attempt * 2);
     if (attempt > 0) {
       for (const [kind, pool] of pools) pools.set(kind, rng.shuffle(pool));
     }
@@ -123,7 +153,7 @@ export function forgeDifferences(sheet) {
       for (let n = 0; n < remainingCount(order, kind); n++) {
         const cand = pickFor(kind);
         if (!cand) { complete = false; break; }
-        chosen.push({ id: `diff-${chosen.length}`, kind, x: cand.x, y: cand.y, r: 34,
+        chosen.push({ id: `diff-${chosen.length}`, kind, x: cand.x, y: cand.y, r: HIT_RADIUS[kind],
           targetId: cand.targetId, data: cand.data });
         usedTargets.add(cand.targetId);
       }

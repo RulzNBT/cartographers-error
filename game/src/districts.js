@@ -51,13 +51,13 @@ const ARCHETYPES = [
 // Three inks per archetype: parchment, blueprint, sepia survey.
 const INKS = [
   { name: 'Parchment', paper: '#efe3c2', paperEdge: '#e2d0a4', ink: '#3a2c1c', road: '#fbf6e3', roadCase: '#8a6f45',
-    water: '#7fb2c9', waterDeep: '#5d93b4', rail: '#4a3a28', contour: '#b08a54', park: '#a9c08a',
+    water: '#7fb2c9', waterDeep: '#5d93b4', rail: '#4a3a28', contour: '#8a5a2a', park: '#a9c08a',
     zones: ['#e8d5a8', '#dfc294', '#d9b98a', '#e6cf9f', '#d3ac7c', '#ecd9ae'], accent: '#a63d2a', gold: '#c9930a' },
   { name: 'Blueprint', paper: '#dfe9ef', paperEdge: '#c3d5e0', ink: '#1d3550', road: '#ffffff', roadCase: '#5b7d99',
-    water: '#8fc3dd', waterDeep: '#6aa6c6', rail: '#24425f', contour: '#7d9db5', park: '#b5d0a8',
+    water: '#8fc3dd', waterDeep: '#6aa6c6', rail: '#24425f', contour: '#40637f', park: '#b5d0a8',
     zones: ['#cfdde8', '#bcd0df', '#c9d8e4', '#b3c8da', '#d6e2ec', '#c2d4e2'], accent: '#b23a2e', gold: '#b8860b' },
   { name: 'Sepia', paper: '#e9dcc4', paperEdge: '#d8c39c', ink: '#43301e', road: '#f7edd6', roadCase: '#97754c',
-    water: '#93b8b0', waterDeep: '#729a90', rail: '#513b26', contour: '#ac8557', park: '#b3bd8b',
+    water: '#93b8b0', waterDeep: '#729a90', rail: '#513b26', contour: '#7d5226', park: '#b3bd8b',
     zones: ['#e2cda3', '#d8bd8e', '#cfb183', '#e6d3ab', '#c9a878', '#e9d8b4'], accent: '#96422c', gold: '#c08a00' },
 ];
 

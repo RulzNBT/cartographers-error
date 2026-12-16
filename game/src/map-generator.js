@@ -89,12 +89,12 @@ export function generateSheet(districtIndex, sceneIndex) {
     }
   }
 
-  // Contour hills: two or three ringed summits.
+  // Contour hills: three or four ringed summits.
   const hills = [];
-  const hillCount = rng.int(2, 3);
+  const hillCount = rng.int(3, 4);
   for (let i = 0; i < hillCount; i++) {
     hills.push({ id: `hill-${i}`, x: rng.range(MAP.x0 + 90, MAP.x1 - 90), y: rng.range(MAP.y0 + 80, MAP.y1 - 80),
-      rings: 4, r0: rng.range(16, 24), squash: rng.range(0.72, 0.95), rot: rng.range(0, Math.PI) });
+      rings: 4, r0: rng.range(14, 20), squash: rng.range(0.72, 0.95), rot: rng.range(0, Math.PI) });
   }
 
   // Landmarks on chosen blocks, each with an icon glyph.

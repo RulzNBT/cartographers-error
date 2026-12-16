@@ -644,8 +644,9 @@ function stageShot(params) {
   state.frozen = true;
   if (shot === 'loupe') {
     state.loupeOn = true; state.loupeUses = 1;
-    const target = state.differences.find(d => !state.found.has(d.id));
-    state.crosshair = { x: target.x - 40, y: target.y + 30 };
+    const target = state.differences.filter(d => !state.found.has(d.id))
+      .sort((a, b) => Math.hypot(a.x - 430, a.y - 360) - Math.hypot(b.x - 430, b.y - 360))[0];
+    state.crosshair = { x: target.x - 26, y: target.y + 18 };
     state.crosshairVisible = true;
     useHintStaged();
     requestAnimationFrame(() => {
