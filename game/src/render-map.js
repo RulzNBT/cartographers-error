@@ -25,19 +25,17 @@ export function renderSheet(ctx, sheet, alterations, panelLabel) {
 
   drawSceneBackdrop(ctx, sheet);
   drawBlocks(ctx, sheet, alterations);
-  drawForegroundCast(ctx, sheet);
-  drawBoulevard(ctx, sheet);
   drawRoads(ctx, sheet, alterations);
   drawWater(ctx, sheet);
   drawRail(ctx, sheet, alterations);
   drawLife(ctx, sheet);
   drawHeroFeature(ctx, sheet);
-  drawForgedOverlays(ctx, sheet, alterations);
+  drawForegroundCast(ctx, sheet);
   drawLabels(ctx, sheet, alterations);
   drawLandmarks(ctx, sheet, alterations);
   drawBridges(ctx, sheet, alterations);
+  drawForgedOverlays(ctx, sheet, alterations);
   drawContours(ctx, sheet, alterations);
-  drawDistrictWatermark(ctx, sheet);
   drawLegend(ctx, sheet, alterations);
   drawFrameAndCartouche(ctx, sheet, panelLabel);
   ctx.restore();
@@ -77,8 +75,8 @@ function drawSceneBackdrop(ctx, sheet) {
 }
 function drawForegroundCast(ctx, sheet) {
   const seed=(sheet.districtIndex*7+sheet.sceneIndex*3)%10/10;
-  const xs=[170,300,430,560];
-  xs.forEach((x,i)=>drawPerson(ctx,x,MAP.y1-10,(seed+i*0.19)%1,5.2+((i+sheet.sceneIndex)%3)*0.5));
+  const xs=[205,320,435,545];
+  xs.forEach((x,i)=>drawPerson(ctx,x,MAP.y1-62,(seed+i*0.19)%1,7.0+((i+sheet.sceneIndex)%3)*0.7));
   ctx.strokeStyle='rgba(70,50,30,.5)';ctx.lineWidth=2;
   for(const x of []){ctx.beginPath();ctx.moveTo(x,MAP.y1-4);ctx.lineTo(x,MAP.y1-72);ctx.stroke();
     ctx.fillStyle='#f4c95d';ctx.beginPath();ctx.arc(x,MAP.y1-78,8,0,Math.PI*2);ctx.fill();
@@ -88,11 +86,16 @@ function drawForegroundCast(ctx, sheet) {
 
 function drawForgedOverlays(ctx, sheet, alterations) {
   if (!alterations) return;
+  const ink = sheet.district.ink;
   for (const b of sheet.blocks) { const alt=alterations.get(b.id); if(!alt) continue;
-    ctx.save();ctx.beginPath();ctx.arc(b.cx,b.cy,60,0,Math.PI*2);ctx.clip();ctx.globalAlpha=0.5;ctx.fillStyle=alt.data.newFill;ctx.fillRect(b.x,b.y,b.w,b.h);ctx.restore();
-    ctx.globalAlpha=0.75; ctx.strokeStyle=alt.data.newFill; ctx.lineWidth=4;
-    ctx.save();ctx.beginPath();ctx.arc(b.cx,b.cy,60,0,Math.PI*2);ctx.clip();ctx.beginPath();ctx.rect(b.x,b.y,b.w,b.h);ctx.clip();ctx.beginPath();
-    for(let hx=b.x-b.h;hx<b.x+b.w;hx+=13){ctx.moveTo(hx,b.y+b.h);ctx.lineTo(hx+b.h,b.y);}ctx.stroke();ctx.restore();ctx.globalAlpha=1; }
+    ctx.save();
+    ctx.fillStyle = alt.data.newFill; ctx.strokeStyle = ink.ink; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.roundRect(b.cx-42,b.cy-25,84,50,8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = ink.paper; ctx.font='700 15px Georgia, serif'; ctx.textAlign='center';
+    ctx.fillText('★ NEW ★', b.cx, b.cy+1);
+    ctx.font='700 10px Georgia, serif'; ctx.fillText('FRESH PAINT', b.cx, b.cy+16);
+    ctx.restore();
+  }
   for (const seg of sheet.roadSegments) { const alt=alterations.get(seg.id); if(!alt) continue;
     ctx.save();ctx.beginPath();ctx.arc(seg.cx,seg.cy,50,0,Math.PI*2);ctx.clip();ctx.strokeStyle=sheet.district.ink.roadCase;ctx.lineWidth=14;ctx.lineCap='round';roadPath(ctx,seg,alt.data.jog);ctx.stroke();
     ctx.strokeStyle=sheet.district.ink.road;ctx.lineWidth=10;roadPath(ctx,seg,alt.data.jog);ctx.stroke();ctx.restore(); }
@@ -102,30 +105,18 @@ function drawBlocks(ctx, sheet, alterations) {
   const ink = sheet.district.ink;
   for (const b of sheet.blocks) {
     const alt = alterations?.get(b.id);
-    ctx.globalAlpha = b.zone === 'park' ? 0.72 : 0.42;
+    ctx.globalAlpha = b.zone === 'park' ? 0.55 : 0.22;
     ctx.fillStyle = b.zone === 'park' ? ink.park : ink.zones[b.tone];
     ctx.fillRect(b.x, b.y, b.w, b.h); ctx.globalAlpha = 1;
-    if (alt) { // the repainted zone: wrong legal colour, hatched like fresh ink
-      ctx.globalAlpha = 0.96;
-      ctx.fillStyle = alt.data.newFill;
-      ctx.fillRect(b.x, b.y, b.w, b.h);
-      ctx.globalAlpha = 0.55; ctx.strokeStyle = alt.data.newFill; ctx.lineWidth = 3.2;
-      ctx.save(); ctx.beginPath(); ctx.rect(b.x, b.y, b.w, b.h); ctx.clip();
-      ctx.beginPath();
-      for (let hx = b.x - b.h; hx < b.x + b.w; hx += 11) {
-        ctx.moveTo(hx, b.y + b.h); ctx.lineTo(hx + b.h, b.y);
-      }
-      ctx.stroke(); ctx.restore();
-      ctx.globalAlpha = 1;
-    }
     ctx.strokeStyle = ink.roadCase;
-    ctx.globalAlpha = 0.18; ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.05; ctx.lineWidth = 1;
     ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
     ctx.globalAlpha = 1;
     // Buildings as surveyed roofs: cast shadow, pitched ridge, annex wing,
     // courtyard notch — a roof plan, not confetti. Form derives from the
     // footprint itself so both panels draw the identical roof.
-    for (const bd of b.buildings) {
+    for (const bd0 of [...b.buildings].sort((a,z)=>z.w*z.h-a.w*a.h).slice(0,2)) {
+      const bd = { ...bd0, x: bd0.x+bd0.w/2-bd0.w*0.72, y: bd0.y+bd0.h/2-bd0.h*0.72, w: bd0.w*1.44, h: bd0.h*1.44 };
       const w = bd.w, h = bd.h;
       const seed = Math.abs(Math.sin(bd.x * 12.9898 + bd.y * 78.233) * 43758.5453) % 1;
       ctx.fillStyle = ink.ink; ctx.globalAlpha = 0.16;
@@ -290,14 +281,14 @@ function drawContours(ctx, sheet, alterations) {
       const cy = hill.y;
       const r = Math.max(7, hill.r0 + ring * 13 + (alt ? alt.data.dr : 0));
       if (alt) { // fresh ink glow under the shifted ring
-        ctx.lineWidth = 11; ctx.globalAlpha = 0.35; ctx.strokeStyle = ink.accent;
+        ctx.lineWidth = 13; ctx.globalAlpha = 0.85; ctx.strokeStyle = ink.accent;
         ctx.beginPath();
         ctx.ellipse(cx, cy, r, r * hill.squash, hill.rot, 0, Math.PI * 2);
         ctx.stroke();
         ctx.strokeStyle = ink.contour;
       }
-      ctx.lineWidth = alt ? 6.4 : (ring === 0 ? 2.2 : 1.7);
-      ctx.globalAlpha = alt ? 0.98 : 0.38;
+      ctx.lineWidth = alt ? 9.5 : (ring === 0 ? 2.2 : 1.7);
+      ctx.globalAlpha = alt ? 0.98 : 0.20;
       ctx.beginPath();
       ctx.ellipse(cx, cy, r, r * hill.squash, hill.rot, 0, Math.PI * 2);
       ctx.stroke();
@@ -382,7 +373,7 @@ function drawRoads(ctx, sheet, alterations) {
   }
   for (const pass of [0, 1]) {
     ctx.strokeStyle = pass === 0 ? ink.roadCase : ink.road;
-    ctx.lineWidth = pass === 0 ? 14 : 10;
+    ctx.globalAlpha = 0.38; ctx.lineWidth = pass === 0 ? 6 : 3.5;
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     for (const seg of segs) {
       const alt = alterations?.get(seg.id);
@@ -392,7 +383,7 @@ function drawRoads(ctx, sheet, alterations) {
   }
   // Centre dashes on the avenues.
   ctx.strokeStyle = ink.roadCase;
-  ctx.globalAlpha = 0.55; ctx.lineWidth = 1; ctx.setLineDash([7, 7]);
+  ctx.globalAlpha = 0.22; ctx.lineWidth = 1; ctx.setLineDash([7, 7]);
   for (const seg of segs) {
     const alt = alterations?.get(seg.id);
     roadPath(ctx, seg, alt ? alt.data.jog : 0);
@@ -555,17 +546,16 @@ function drawHeroFeature(ctx, sheet) {
   // set-piece is never buried under a medallion; scene varies the choice.
   const blocks = sheet.blocks.filter(b => b.zone !== 'park');
   const scored = blocks.map((b, i) => {
-    let score = Math.hypot(b.cx - PANEL / 2, b.cy - PANEL / 2) * 0.6
-      + ((i * 37 + sheet.sceneIndex * 11 + sheet.districtIndex * 5) % 23);
+    let score = Math.hypot(b.cx - PANEL / 2, b.cy - PANEL / 2);
     const avoid = (x, y, clear, weight) => {
       const d = Math.hypot(b.cx - x, b.cy - y);
       if (d < clear) score += (clear - d) * weight;
     };
-    for (const m of sheet.landmarks) avoid(m.x, m.y, 135, 30);
-    for (const br of sheet.bridges) avoid(br.x, br.y, 115, 25);
-    for (const l of sheet.labels) avoid(l.x, l.y, 125, 25);
-    for (const seg of sheet.roadSegments) avoid(seg.cx, seg.cy, 105, 18);
-    for (const h of sheet.hills) avoid(h.x, h.y, 150, 30);
+    for (const m of sheet.landmarks) avoid(m.x, m.y, 90, 2);
+    for (const br of sheet.bridges) avoid(br.x, br.y, 80, 2);
+    for (const l of sheet.labels) avoid(l.x, l.y, 80, 1);
+    for (const seg of sheet.roadSegments) avoid(seg.cx, seg.cy, 70, 1);
+    for (const h of sheet.hills) avoid(h.x, h.y, 90, 2);
     if (sheet.rail.points.length) {
       for (let t = 0; t <= 20; t++) {
         const pt = pointAlong(sheet.rail.points, t / 20);
@@ -585,7 +575,7 @@ function drawHeroFeature(ctx, sheet) {
   const kind = sheet.district.kind;
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.scale(1.55, 1.55);
+  ctx.scale(2.35, 2.35);
   // Courtyard stage: pale plaza disc so the set-piece reads at a glance.
   ctx.fillStyle = ink.paper; ctx.globalAlpha = 0.32;
   ctx.beginPath(); ctx.ellipse(0, 16, 52, 20, 0, 0, Math.PI * 2); ctx.fill();
@@ -730,9 +720,9 @@ function drawHeroFeature(ctx, sheet) {
   ctx.restore();
   // The district's people, large enough to read as characters.
   const seed = (sheet.districtIndex * 13 + sheet.sceneIndex * 7) % 10 / 10;
-  drawPerson(ctx, cx - 52, cy + 42, seed, 3.1);
-  drawPerson(ctx, cx + 2, cy + 46, (seed + 0.37) % 1, 3.4);
-  drawPerson(ctx, cx + 56, cy + 42, (seed + 0.71) % 1, 3.1);
+  drawPerson(ctx, cx - 66, cy + 54, seed, 4.2);
+  drawPerson(ctx, cx + 2, cy + 58, (seed + 0.37) % 1, 4.6);
+  drawPerson(ctx, cx + 68, cy + 54, (seed + 0.71) % 1, 4.2);
 }
 
 // Inhabitants: tiny coated figures with hats, deterministic from block
@@ -873,16 +863,16 @@ function drawLandmarks(ctx, sheet, alterations) {
     const alt = alterations?.get(m.id);
     ctx.fillStyle = ink.paper;
     ctx.strokeStyle = ink.ink; ctx.lineWidth = 1.8;
-    ctx.fillStyle='rgba(40,26,12,0.28)'; ctx.beginPath(); ctx.arc(m.x+2,m.y+3,29,0,Math.PI*2); ctx.fill(); ctx.fillStyle=ink.paper; ctx.beginPath(); ctx.arc(m.x, m.y, 29, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='rgba(40,26,12,0.28)'; ctx.beginPath(); ctx.arc(m.x+2,m.y+3,24,0,Math.PI*2); ctx.fill(); ctx.fillStyle=ink.paper; ctx.beginPath(); ctx.arc(m.x, m.y, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = ink.gold; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.arc(m.x, m.y, 24, 0, Math.PI * 2); ctx.stroke();
-    drawGlyph(ctx, alt ? alt.data.newGlyph : m.glyph, m.x, m.y, 36, ink.accent);
+    ctx.beginPath(); ctx.arc(m.x, m.y, 19, 0, Math.PI * 2); ctx.stroke();
+    drawGlyph(ctx, alt ? alt.data.newGlyph : m.glyph, m.x, m.y, 30, ink.accent);
     ctx.textAlign = 'center';
     ctx.font = '700 11.5px Georgia, serif';
     if (ctx.measureText(m.name.toUpperCase()).width > 88) ctx.font = '700 9.5px Georgia, serif';
     const tw = Math.min(96, ctx.measureText(m.name.toUpperCase()).width);
     const plate = placePlate(m.x, m.y + 42, tw + 8, 16, 0, claimed);
-    ctx.fillStyle = ink.paper; ctx.globalAlpha = 1;
+    ctx.fillStyle = ink.paper; ctx.globalAlpha = 0.45;
     ctx.fillRect(plate.x - tw / 2 - 4, plate.y - 8, tw + 8, 16);
     ctx.globalAlpha = 1; ctx.strokeStyle = ink.roadCase; ctx.lineWidth = 0.8;
     ctx.strokeRect(plate.x - tw / 2 - 4, plate.y - 8, tw + 8, 16);
@@ -894,7 +884,7 @@ function drawLandmarks(ctx, sheet, alterations) {
 function drawLabels(ctx, sheet, alterations) {
   const ink = sheet.district.ink;
   ctx.fillStyle = ink.ink;
-  ctx.font = 'italic 700 18.5px Georgia, serif';
+  ctx.font = 'italic 700 15px Georgia, serif';
   ctx.textAlign = 'center';
   const claimed = claimedRects(sheet);
   sheet._plateClaimed = claimed;
@@ -908,7 +898,7 @@ function drawLabels(ctx, sheet, alterations) {
     const plate = placePlate(l.x, l.y - 5, tw + 10, 19, l.angle, claimed);
     ctx.save();
     ctx.translate(plate.x, plate.y + 5); ctx.rotate(l.angle);
-    ctx.globalAlpha = 0.92; ctx.fillStyle = ink.paper;
+    ctx.globalAlpha = 0.72; ctx.fillStyle = ink.paper;
     ctx.beginPath(); ctx.roundRect(-tw / 2 - 5, -14, tw + 10, 19, 5); ctx.fill();
     ctx.globalAlpha = 0.55; ctx.strokeStyle = ink.roadCase; ctx.lineWidth = 0.8; ctx.stroke();
     ctx.globalAlpha = 1; ctx.fillStyle = ink.ink;
@@ -992,15 +982,6 @@ function drawFrameAndCartouche(ctx, sheet, panelLabel) {
     ctx.fillStyle = ink.accent; ctx.beginPath(); ctx.arc(cx, cy, 2.6, 0, Math.PI * 2); ctx.fill();
   }
   ctx.lineWidth = 0.9; ctx.strokeRect(20, 20, PANEL - 40, PANEL - 40);
-  // Grid coordinates, the examiner's shorthand.
-  ctx.fillStyle = ink.ink; ctx.font = '600 10px Georgia, serif'; ctx.textAlign = 'center';
-  const letters = 'ABCDEFGH';
-  for (let i = 0; i < 8; i++) {
-    const x = MAP.x0 + ((i + 0.5) / 8) * (MAP.x1 - MAP.x0);
-    ctx.fillText(letters[i], x, 70);
-    const y = MAP.y0 + ((i + 0.5) / 8) * (MAP.y1 - MAP.y0);
-    ctx.fillText(String(i + 1), 24, y + 3);
-  }
   // Cartouche: district, sheet, and which copy this panel is.
   ctx.textAlign = 'left';
   ctx.fillStyle = ink.accent;
@@ -1014,15 +995,6 @@ function drawFrameAndCartouche(ctx, sheet, panelLabel) {
   ctx.fillText(`Sheet ${sheet.sceneIndex + 1} of 16 · District ${sheet.districtIndex + 1} of 48`, 628, 62);
   ctx.textAlign = 'left';
   drawCompass(ctx, 664, 44, 19, ink);
-  // Scale bar.
-  ctx.strokeStyle = ink.ink; ctx.lineWidth = 1.4;
-  for (let i = 0; i < 4; i++) {
-    ctx.fillStyle = i % 2 ? ink.paper : ink.ink;
-    ctx.fillRect(452 + i * 26, 34, 26, 6);
-    ctx.strokeRect(452 + i * 26, 34, 26, 6);
-  }
-  ctx.fillStyle = ink.ink; ctx.font = '9px Georgia, serif'; ctx.textAlign = 'center';
-  ctx.fillText('0        ¼        ½        ¾        1 mile', 504, 30);
 }
 
 export function drawCompass(ctx, x, y, r, ink) {
